@@ -41,10 +41,15 @@ const server=http.createServer(async(req,res)=>{
       const controller=new AbortController()
       res.on('close',()=>{if(!res.writableEnded)controller.abort()})
       const headers=new Headers()
-      for(const k of ['cookie','content-type','content-length','x-xoan-client','sec-fetch-site'])if(req.headers[k])headers.set(k,req.headers[k])
+      for(const k of ['cookie','content-type','content-length','x-xoan-client','sec-fetch-site','accept'])if(req.headers[k])headers.set(k,req.headers[k])
       const request=new Request((tls?'https':'http')+'://localhost/api/xoan',{method:'POST',headers,body:Readable.toWeb(req),duplex:'half',signal:controller.signal})
       const result=await handle(request,env)
+      if(res.destroyed){await result.body?.cancel();return}
       res.writeHead(result.status,Object.fromEntries(result.headers.entries()))
+      if(result.headers.get('content-type')?.startsWith('text/event-stream')){
+        res.socket?.setNoDelay(true)
+        res.flushHeaders()
+      }
       if(!result.body)return res.end()
       Readable.fromWeb(result.body).on('error',()=>res.destroy()).pipe(res)
       return

@@ -60,7 +60,7 @@ const reason=(s,claude=false)=>({
   503:'Mô hình đang bận. Hãy thử lại hoặc chọn mô hình khác.'
 }[s]||'Fosta tạm thời không phản hồi. Hãy thử lại sau.')
 function requestUpstream(path,key,signal,payload){
-  return fetch(base+path,{method:payload?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:payload?'text/event-stream, application/json':'application/json'},body:payload?JSON.stringify(payload):undefined,redirect:'error',signal})
+  return fetch(base+path,{method:payload?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:payload?'text/event-stream, application/json':'application/json',...(payload?{'Accept-Encoding':'identity'}:{})},body:payload?JSON.stringify(payload):undefined,redirect:'error',signal})
 }
 async function list(key){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8500)
@@ -124,6 +124,7 @@ export async function* decodeStream(up){
         const part=v.choices?.[0]
         let t=content(part?.delta?.content)||content(part?.delta?.refusal)
         if(v.type==='response.output_text.delta'||v.type==='response.refusal.delta')t=content(v.delta)
+        if(!sent&&v.type==='response.output_text.done')t=content(v.text)
         if(v.type==='content_block_delta'&&v.delta?.type==='text_delta')t=content(v.delta.text)
         if(!sent&&!t)t=complete(v.response||v)
         if(t){sent=true;yield t}
@@ -135,36 +136,55 @@ export async function* decodeStream(up){
     if(!ended)throw Error('cut')
   }finally{reader.cancel().catch(()=>{})}
 }
+const fastEffort = new Map([
+  ['gpt-6.2-sol','low'], ['gpt-6.2-astra','low'], ['gpt-6.3-astra','low'], ['gpt-6-luna','none']
+])
+// Retry without the optional hint only if validation specifically rejected it.
+async function rejectedEffort(response){
+  try{
+    const body=await limitedJSON(response,16384)
+    const error=body?.error||body
+    const detail=[error.param,error.code,error.message,typeof error==='string'?error:''].join(' ')
+    return /\breasoning(?:_effort|\.effort)?\b/i.test(detail)&&/unsupported|not supported|unknown|unrecognized|not allowed|invalid.value|does not support|extra_forbidden/i.test(detail)
+  }catch{return false}
+}
 async function chat(req,p,key,probe){
   const input=probe?[{role:'user',content:'Reply with just OK.'}]:messages(p.messages)
   if(!input||!validModel(p.model))return fail('Kiểm tra tên mô hình và độ dài nội dung.')
-  const instruction=({brief:'Trả lời ngắn gọn, ưu tiên kết quả trực tiếp.',detail:'Giải thích rõ từng bước và đưa ví dụ khi phù hợp.'})[p.style]
+  const instruction=({fast:'Đi thẳng vào câu trả lời, bỏ lời mở đầu. Giữ đầy đủ nội dung, mã nguồn và chi tiết mà người dùng yêu cầu.',brief:'Trả lời ngắn gọn, ưu tiên kết quả trực tiếp.',detail:'Giải thích rõ từng bước và đưa ví dụ khi phù hợp.'})[p.style]
+  let effort=p.style==='fast'?fastEffort.get(p.model):undefined
+  const sse=req.headers.get('accept')?.includes('text/event-stream')
   const ctrl=new AbortController()
   const stop=()=>ctrl.abort()
   req.signal?.addEventListener('abort',stop,{once:true})
   const timer=setTimeout(stop,120000)
   const release=()=>{clearTimeout(timer);req.signal?.removeEventListener('abort',stop)}
   const proto=['chat','responses'].includes(p.protocol)?p.protocol:'auto'
-  let mode=proto==='auto'?'responses':proto
+  let mode=proto==='auto'?(p.preferChat===true?'chat':'responses'):proto
   const call=()=>mode==='responses'?requestUpstream('/responses',key,ctrl.signal,{
-    model:p.model,input,stream:true,store:false,...(typeof instruction==='string'?{instructions:instruction}:{}),...(probe?{max_output_tokens:64}:{})
+    model:p.model,input,stream:true,store:false,...(effort?{reasoning:{effort}}:{}),...(typeof instruction==='string'?{instructions:instruction}:{}),...(probe?{max_output_tokens:64}:{})
   }):requestUpstream('/chat/completions',key,ctrl.signal,{
-    model:p.model,messages:typeof instruction==='string'?[{role:'system',content:instruction},...input]:input,stream:true,...(probe?{max_tokens:64}:{})
+    model:p.model,messages:typeof instruction==='string'?[{role:'system',content:instruction},...input]:input,stream:true,...(effort?{reasoning_effort:effort}:{}),...(probe?{max_tokens:64}:{})
   })
   let up
   try{
     up=await call()
     if(proto==='auto'&&[404,405,501].includes(up.status)){
-      await up.body?.cancel();mode='chat';up=await call()
+      await up.body?.cancel();mode=mode==='responses'?'chat':'responses';up=await call()
+    }
+    if(effort&&[400,422].includes(up.status)&&await rejectedEffort(up)){
+      effort=undefined
+      up=await call()
     }
   }catch{release();return fail(reason(ctrl.signal.aborted?408:502),502)}
   if(!up.ok||!up.body){
-    release();await up.body?.cancel()
+    release();if(!up.bodyUsed)await up.body?.cancel()
     return fail(reason(up.status,/claude/i.test(p.model)),up.status>=400?up.status:502)
   }
   const stream=new ReadableStream({
     async start(c){
-      const emit=o=>c.enqueue(enc.encode(JSON.stringify(o)+'\n'))
+      const emit=o=>c.enqueue(enc.encode((sse?'data: ':'')+JSON.stringify(o)+(sse?'\n\n':'\n')))
+      const keepAlive=sse?setInterval(()=>{try{c.enqueue(enc.encode(': keep-alive\n\n'))}catch{clearInterval(keepAlive)}},12000):null
       let n=0
       try{
         emit({protocol:mode})
@@ -176,11 +196,11 @@ async function chat(req,p,key,probe){
         emit({done:true})
       }catch(e){
         try{emit({error:ctrl.signal.aborted?reason(408):e.message==='empty'?'Fosta chưa trả về văn bản. Hãy thử đổi mô hình hoặc giao thức.':'Phản hồi bị gián đoạn. Hãy thử lại.'})}catch{}
-      }finally{release();try{c.close()}catch{}}
+      }finally{clearInterval(keepAlive);release();try{c.close()}catch{}}
     },
     cancel(){stop();release()}
   })
-  return new Response(stream,{headers:{...headers,'content-type':'application/x-ndjson; charset=utf-8','x-accel-buffering':'no'}})
+  return new Response(stream,{headers:{...headers,'cache-control':'private, no-store, no-transform','content-type':sse?'text/event-stream; charset=utf-8':'application/x-ndjson; charset=utf-8','x-accel-buffering':'no'}})
 }
 export async function handle(req,env){
   if(req.method!=='POST'||req.headers.get('x-xoan-client')!=='chat'||req.headers.get('sec-fetch-site')==='cross-site'||req.headers.get('content-type')?.split(';')[0]!=='application/json')return fail('Yêu cầu không hợp lệ.',403)
@@ -200,6 +220,8 @@ export async function handle(req,env){
   const personal=await unseal(req,secret)
   const key=personal||server
   if(!keyOk(key))return p.action==='session'?json({connected:false,models:[]}):fail('Hãy kết nối khóa Fosta trước khi gửi.',401)
+  // A valid local session can send immediately. The client syncs the catalog separately.
+  if(p.action==='session'&&p.quick===true)return json({connected:true,models:[],source:personal?'session':'server',deferred:true})
   if(p.action==='session'||p.action==='refresh'){
     const result=await list(key)
     if(result.status===401)return fail(reason(401),401)

@@ -10,6 +10,12 @@ Bản Node.js độc lập, kèm mã nguồn React và kiểm thử ngoại tuy�
 4. Vào **☰ → Thư viện câu hỏi → Xem hội thoại mẫu** để xem giao diện không cần kết nối. Dùng biểu tượng đánh dấu để lưu, biểu tượng sao chép để lấy code và nút dừng để ngắt câu trả lời.
 5. Nếu Fosta không hỗ trợ Responses cho model đã chọn, vào **☰ → Phương Xoăn → Giao thức API → Chat Completions**. Nếu không đủ quyền, kiểm tra số dư và gói tại [Fosta](https://dashboard.fosta.app/). Fosta công bố cần nạp tiền để dùng Claude.
 
+## Khi phải chờ câu trả lời
+
+- **Nhanh** là chế độ mặc định. Web gửi tối đa 12 tin gần nhất, ưu tiên trả lời trực tiếp và yêu cầu giảm mức suy luận trên một số model GPT. Model bạn chọn vẫn được giữ nguyên. Nếu công việc cần ngữ cảnh dài hoặc suy luận nhiều, chạm **Nhanh** dưới ô nhập rồi chọn **Cân bằng**.
+- Khi mở lại web với phiên còn hạn, bạn có thể gửi tin trong lúc danh sách model đang tải. Lần kết nối khóa mới vẫn cần kiểm tra với Fosta.
+- Đồng hồ đo thời gian chờ. Dòng **Chữ đầu sau … s** đo từ khi gửi đến khi trình duyệt nhận phần văn bản đầu tiên, bao gồm thời gian truyền qua mạng. Nếu nhà cung cấp trả cả câu trong một lần, web phải chờ đến lúc có nội dung đó.
+
 ## Chạy trên Linux hoặc máy cá nhân
 
 Dùng Node.js 24. Chạy các lệnh sau trong thư mục dự án.
@@ -35,7 +41,11 @@ Mở http://127.0.0.1:3000 trên chính máy đó.
 
 Giao diện gửi yêu cầu cùng nguồn tới /api/xoan. Máy chủ chuyển nội dung và khóa tới https://codex.fosta.app/v1 qua HTTPS. Khóa phiên nằm trong cookie HttpOnly mã hóa, tối đa 12 giờ. Nhấn Ngắt kết nối để xóa cookie. Trình duyệt lưu tối đa 100 cuộc trò chuyện gồm các tệp văn bản đính kèm. Xóa chúng ở Cài đặt nếu cần. Không gửi dữ liệu nhạy cảm.
 
-Mỗi yêu cầu chuyển tối đa 32 tin gần nhất, tối đa 90.000 ký tự. Mỗi tệp tối đa 32 KB. Web ưu tiên /responses và chỉ tự thử /chat/completions nếu đường dẫn trả 404, 405 hoặc 501. /models có thể trả thêm model. Danh mục dự phòng theo [bảng model](https://codex.fosta.app/?lang=vi) và [trạng thái](https://dashboard.fosta.app/status). Tên model không chứng minh tài khoản có quyền dùng.
+Chế độ Nhanh lấy tối đa 12 tin gần nhất trong khoảng 32.000 ký tự, luôn giữ trọn tin mới nhất kèm tệp hợp lệ. Các chế độ khác lấy tối đa 32 tin trong 90.000 ký tự. Mỗi tệp tối đa 32 KB. Việc giới hạn số tin gửi đi không xóa lịch sử trên máy.
+
+Ở chế độ tự động, web ưu tiên /responses và thử giao thức còn lại nếu nhận mã 404, 405 hoặc 501. Web ghi nhớ việc chuyển sang /chat/completions cho từng model trong thẻ đang mở tối đa 10 phút. Nếu Fosta trả 400 hoặc 422 và chỉ rõ tham số mức suy luận không hợp lệ, web thử lại một lần sau khi bỏ tham số đó. Web nhận dữ liệu qua SSE và vẫn hỗ trợ trình duyệt đang mở bản cũ dùng NDJSON.
+
+/models có thể trả thêm model. Danh mục dự phòng theo [bảng model](https://codex.fosta.app/?lang=vi) và [trạng thái](https://dashboard.fosta.app/status). Tên model không chứng minh tài khoản có quyền dùng.
 
 Các bài kiểm thử trong api.test.mjs dùng dữ liệu giả lập. Trang không tự chạy code, truy cập GitHub, tìm kiếm Internet hoặc tạo ảnh.
 
