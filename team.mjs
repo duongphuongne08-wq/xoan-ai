@@ -1,3 +1,5 @@
+import {evidence} from './evidence.mjs'
+import {cleanNote} from './notes.mjs'
 import {createCouncil} from './council.mjs'
 import {Annotation,StateGraph,START,END} from '@langchain/langgraph'
 import {z} from 'zod'
@@ -5,7 +7,7 @@ import {roles,authors,prompt} from './roles.mjs'
 import {secretLike} from './providers.mjs'
 
 const grade=z.number().int().min(0).max(10)
-const reportSchema=z.object({
+export const reportSchema=z.object({
  scores:z.object({lead:grade,analyst:grade,planner:grade,writer:grade}).strict(),
  fixes:z.array(z.object({agent:z.enum(authors),fix:z.string().trim().min(3).max(300)}).strict()).max(6)
 }).strict()
@@ -20,7 +22,7 @@ export function routeFor(text){
 }
 function parseReview(raw){
  const x=reportSchema.parse(JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'')))
- if(authors.some(id=>x.scores[id]<8&&!x.fixes.some(f=>f.agent===id))||x.fixes.some(f=>secretLike(f.fix)))throw Error('invalid feedback')
+ if(authors.some(id=>x.scores[id]<8&&!x.fixes.some(f=>f.agent===id))||x.fixes.some(f=>secretLike(f.fix)||!cleanNote(f.fix)||/<(?:think|analysis|reasoning)\b/i.test(f.fix)))throw Error('invalid feedback')
  return x
 }
 const state=Annotation.Root(Object.fromEntries([...authors.map(id=>'out_'+id),'report','round','invalid','failed','comments'].map(k=>[k,Annotation()])))
@@ -49,9 +51,7 @@ export async function runTeam(messages,generate,emit,signal,memory={},council=nu
        input.verification=council.verify('').proof
      }
    }
-   if(council&&s.round&&['analyst','planner'].includes(id)&&s.comments){
-     input.peerFeedback=s.comments[id==='analyst'?'planner':'analyst']
-   }
+
    if(s['out_'+id]&&fixes.length){input.previous=s['out_'+id];input.corrections=fixes}
    if(id==='lead')emit('Trưởng nhóm · Đọc ghi nhớ và giao việc')
    if(id==='analyst'||id==='planner')emit(s.round?'Đang sửa · '+roles[id].name:'Phân tích và lập kế hoạch song song')
@@ -59,7 +59,7 @@ export async function runTeam(messages,generate,emit,signal,memory={},council=nu
    try{
      const add=council&&id==='writer'?'\nSo sánh hai phương án và phản biện, áp dụng góp ý đúng, bỏ nhận xét sai. Ưu tiên kiểm chứng cụ thể so với biểu quyết. Chỉ trả lời người dùng.':''
      const text=await generate(id,input,prompt(id,memory)+add)
-     if(!text?.trim()||secretLike(text))throw Error('invalid role output')
+     if(!text?.trim()||secretLike(text)||/<(?:think|analysis|reasoning)\b/i.test(text))throw Error('invalid role output')
      if(id==='writer')answer=text
      return {['out_'+id]:text}
    }catch(e){weak=id;throw e}
@@ -76,7 +76,7 @@ export async function runTeam(messages,generate,emit,signal,memory={},council=nu
    const data={...context,rubric,results:Object.fromEntries(authors.map(id=>[id,s['out_'+id]]))}
    let report
    try{
-     const verification=council?.verify(s.out_writer)
+     const verification=council?.verify(s.out_writer)||evidence(context.request,s.out_writer)
      if(council){
        data.peerFeedback=s.comments
        data.verification=verification.proof
@@ -85,7 +85,13 @@ export async function runTeam(messages,generate,emit,signal,memory={},council=nu
      report=parseReview(await (council?council.ask('checker',data,instruction,'main',parseReview):generate('checker',data,instruction)))
      if(verification?.fixes.length){
        report.scores.writer=Math.min(report.scores.writer,6)
-       for(const fix of verification.fixes)report.fixes.unshift({agent:'writer',fix})
+       for(const fix of verification.fixes){
+         if(report.fixes.length===6){
+           const i=report.fixes.findIndex((v,i,a)=>a.findIndex(w=>w.agent===v.agent)!==i)
+           report.fixes.splice(i,1)
+         }
+         report.fixes.unshift({agent:'writer',fix})
+       }
      }
      council?.audit(report)
    }
@@ -101,6 +107,7 @@ export async function runTeam(messages,generate,emit,signal,memory={},council=nu
  }
  const begin=s=>{
    round=s.round+1
+   council?.revise?.(round,s.report.fixes)
    emit('Trưởng nhóm · Gửi đúng phần cần sửa, vòng '+round+'/2')
    return {round}
  }
@@ -123,7 +130,7 @@ export async function runTeam(messages,generate,emit,signal,memory={},council=nu
    const ok=!report.fixes.length
    const detail=authors.map(id=>roles[id].name+' '+report.scores[id]+'/10').join(' · ')
    const issues=report.fixes.map(x=>roles[x.agent].name+' cần '+x.fix).join(' · ')
-   return {answer:result.out_writer,trace,passed:ok,round,info:'Trưởng nhóm · '+(ok?'Đã đạt':'Cần bạn xem lại')+' · '+round+' lần sửa\n'+detail+(ok?'':'\n'+issues)}
+   return {answer:result.out_writer,trace,passed:ok,round,info:'Trưởng nhóm · '+(ok?'Đã đạt':'Bản nháp · Cần bạn xem lại')+' · '+round+' lần sửa\n'+detail+(ok?'':'\n'+issues)}
  }catch(e){
    trace.push({[weak]:0})
    if(signal.aborted)throw e
@@ -131,11 +138,18 @@ export async function runTeam(messages,generate,emit,signal,memory={},council=nu
    return {answer,trace,passed:false,round,info,error:answer?undefined:e}
  }
 }
-class ProviderError extends Error{constructor(message,status){super(message);this.status=status}}
-export function teamResponse(req,p,call,team){
+class ProviderError extends Error{
+ constructor(message,status,detail={}){super(message);this.status=status;this.code=detail.code;this.noRetry=detail.noRetry;this.retryAfter=detail.retryAfter;this.origin=detail.origin}
+}
+export function teamResponse(req,p,call,team,privateRoster=null){
  const sse=req.headers.get('accept')?.includes('text/event-stream')
  const controller=new AbortController()
- const signal=AbortSignal.any([controller.signal,req.signal,AbortSignal.timeout(300000)])
+ const deadline=setTimeout(()=>controller.abort('timeout'),300000)
+ const signal=AbortSignal.any([controller.signal,req.signal])
+ const siblings=new AbortController()
+ const calls=AbortSignal.any([signal,siblings.signal])
+ let firstError
+ const abortPeers=error=>{firstError??=error;siblings.abort(error)}
  const enc=new TextEncoder()
  const stream=new ReadableStream({
   async start(c){
@@ -145,35 +159,43 @@ export function teamResponse(req,p,call,team){
    const stage=msg=>{if(msg!==last){emit({stage:msg});last=msg}}
    const generate=async(id,data,instruction,model,onModel)=>{
     signal.throwIfAborted()
+    calls.throwIfAborted()
     const body=JSON.stringify(data)
     if(body.length>48000)throw new ProviderError('Hội thoại quá dài cho nhóm. Hãy rút gọn hoặc mở chat mới.',413)
-    const response=await call(new Request(req.url,{method:'POST',signal}),[{role:'user',content:body}],instruction,id,typeof onModel==='function'?model:undefined)
-    if(!response.ok)throw new ProviderError((await response.json()).error,response.status)
+    const response=await call(new Request(req.url,{method:'POST',signal:calls}),[{role:'user',content:body}],instruction,id,typeof onModel==='function'?model:undefined)
+    if(!response.ok){
+      const problem=await response.json()
+      const e=new ProviderError(problem.error,response.status,problem)
+      if(p.style!=='council'||problem.noRetry||[400,401,402,403,408,413,422,429].includes(response.status))abortPeers(e)
+      throw e
+    }
     let text='',done=false
     for(const line of (await response.text()).trim().split('\n')){
       const ev=JSON.parse(line)
-      if(ev.error)throw new ProviderError(ev.error)
+      if(ev.error)throw new ProviderError(ev.error,ev.status,ev)
       if(ev.served&&typeof onModel==='function')onModel(ev.served)
       if(ev.protocol&&id==='writer')emit({protocol:ev.protocol})
       if(ev.delta)text+=ev.delta
       if(ev.done)done=true
     }
+    if(privateRoster?.includesKey(text))throw new ProviderError('Đầu ra chứa dữ liệu nhạy cảm.',400)
     if(!done||!text.trim())throw new ProviderError('Mô hình chưa trả lời đủ.')
     return text
    }
    try{
     const memory=await team?.memory()||{}
-    const council=p.style==='council'?createCouncil(p.messages.at(-1).content,generate,emit,signal,memory):null
+    const council=['council','privateCouncil'].includes(p.style)?createCouncil(p.messages.at(-1).content,generate,emit,signal,memory,privateRoster?.choices,abortPeers):null
     const result=await runTeam(p.messages,council?council.ask:generate,stage,signal,memory,council)
     signal.throwIfAborted()
     team?.record(result)
-    if(result.error)throw result.error
-    emit({delta:result.answer,review:result.info})
+    if(result.error||firstError&&!result.answer)throw firstError||result.error
+    const review=result.passed?result.info:'Bản nháp · '+result.info+(firstError?' · '+firstError.message:'')
+    emit({delta:result.answer,review,draft:!result.passed})
     emit({done:true})
    }catch(e){
-    try{emit({error:signal.aborted?'Nhóm đã dừng hoặc hết 5 phút.':e instanceof ProviderError?e.message:'Nhóm chưa hoàn tất. Hãy thử lại hoặc chọn Nhanh.'})}catch{}
+    try{emit({status:e.status,code:e.code||'TEAM_ERROR',origin:e.origin,retryAfter:e.retryAfter,error:signal.aborted?'Nhóm đã dừng hoặc hết 5 phút.':e instanceof ProviderError?e.message:'Nhóm chưa hoàn tất. Hãy thử lại hoặc chọn Nhanh.'})}catch{}
    }finally{
-    clearInterval(ticker);controller.abort()
+    clearTimeout(deadline);clearInterval(ticker);controller.abort()
     try{c.close()}catch{}
    }
   },cancel(){controller.abort()}

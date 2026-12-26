@@ -1,5 +1,9 @@
 # XOAN AI · By Phương Xoăn
 
+[Hướng dẫn iPhone, Hội đồng riêng, kiểm tra và hoàn tác](VAN-HANH.md)
+
+Bản sửa bổ sung Hội đồng riêng cho chủ trang. Các liên kết Render dưới đây dẫn tới phiên bản đang được phát hành. Tình trạng triển khai cần xác nhận riêng.
+
 [**Mở Hội đồng AI miễn phí**](https://xoan-ai.onrender.com/?council=1) · [Sơ đồ, quy tắc và prompt](TEAM.md)
 
 Bấm biểu tượng chia sẻ để gửi cho bạn bè đường dẫn chat miễn phí. Mỗi người chỉ thấy lịch sử trên thiết bị của mình. Hội đồng gọi nhiều mô hình miễn phí qua Kilo. Chạm **Phòng họp** để xem nội dung phản biện. Chỉ gửi nội dung công khai. Hạn mức được dùng chung. Để hỏi nhanh, chạm **Phản biện** dưới ô soạn và chọn **Nhanh**. Chế độ **Nhóm 5 AI** cũ vẫn dùng một mô hình. Sau khi máy chủ đã nhận câu hỏi, có thể rời trang và mở lại bằng cùng trình duyệt trong 24 giờ. Chọn **Dừng** nếu muốn hủy. Xem điều kiện khôi phục trong [hướng dẫn nhóm](TEAM.md).

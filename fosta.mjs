@@ -1,3 +1,7 @@
+import {createHmac} from 'node:crypto'
+import {decodeStream,visible} from './wire.mjs'
+export {decodeStream} from './wire.mjs'
+import {diagnostic,inspectError,providerIssue,retryDelay} from './diagnostics.mjs'
 import {isCouncilModel} from './roster.mjs'
 import {validModel} from './models.mjs'
 import {getProvider,providers,pinned,freeChats,pathFor,secretLike,publicCatalogs} from './providers.mjs'
@@ -5,7 +9,7 @@ const enc=new TextEncoder()
 const cookieName=id=>id==='fosta'?'xoan_session':'xoan_key_'+id
 const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}
 const json=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}})
-const fail=(error,status=400)=>json({error},status)
+const fail=(error,status=400,code='WEB_'+status)=>json({error,status,origin:'web',code},status)
 const keyOk=k=>typeof k==='string' && /^[\w.+:/=~-]{12,512}$/.test(k)
 function cookie(req,id,value,seconds){
   const tls=new URL(req.url).protocol==='https:' || req.headers.get('x-forwarded-proto')==='https'
@@ -50,6 +54,10 @@ async function unseal(req,id,secret){
     const [key,time,account=""]=JSON.parse(new TextDecoder().decode(body))
     return time>Date.now() && keyOk(key) && validAccount(id,account)?{key,account}:null
   }catch{return ''}
+}
+export async function connection(req,env,id){
+  const server=serverKey(env,id)
+  return {auth:server||await unseal(req,id,env.XOAN_SESSION_SECRET),source:server?'server':'session'}
 }
 export async function limitedJSON(source,limit) {
   if(Number(source.headers.get('content-length'))>limit)throw Error('size')
@@ -139,93 +147,85 @@ function messages(data){
   if(clean[clean.length-1].role!=='user')return
   return clean
 }
-function content(c){
-  if(typeof c==='string')return c
-  if(Array.isArray(c))return c.map(x=>x?.text||x?.refusal||'').join('')
-  return ''
-}
-function complete(j){
-  return content(j?.message?.content)||content(j?.choices?.[0]?.message?.content)||content(j?.output_text)||j?.output?.map(m=>content(m.content)).join('')||content(j?.content)||''
-}
-export async function* decodeStream(up,modelSeen){
-  if((up.headers.get('content-type')||'').includes('application/json')){
-    const data=await limitedJSON(up,3000000)
-    modelSeen?.(data.model)
-    const t=complete(data)
-    if(data.error||data.type==='error')throw Error('upstream')
-    if(t)yield t
-    else throw Error('empty')
-    return
+// Preferences are bounded, ephemeral and bound to both the browser and credential.
+// A new connection replaces the bucket, so a late response cannot repopulate it.
+const preferences=new Map()
+function rememberedRoute(env,auth,model){
+  if(!env.viewer||!env.XOAN_SESSION_SECRET||!validModel(model)||secretLike(model)||model.includes(auth.key))return
+  const fingerprint=createHmac('sha256',env.XOAN_SESSION_SECRET).update('fosta-route|'+env.viewer+'|'+auth.key).digest('hex')
+  let bucket=preferences.get(env.viewer)
+  if(!bucket||bucket.fingerprint!==fingerprint){
+    if(preferences.size>=2000)preferences.delete(preferences.keys().next().value)
+    bucket={fingerprint,routes:new Map()}
+    preferences.set(env.viewer,bucket)
   }
-  const decoder=new TextDecoder(), reader=up.body.getReader()
-  let rest='',sent=false,ended=false
-  try{
-    for(;;){
-      const {done,value}=await reader.read()
-      rest+=done?decoder.decode()+'\n':decoder.decode(value,{stream:true})
-      if(rest.length>3500000)throw Error('size')
-      const lines=rest.split('\n')
-      rest=lines.pop()||''
-      for(let line of lines){
-        line=line.trim()
-        if(!line||line.startsWith(':')||/^(event|id|retry):/.test(line))continue
-        if(line.startsWith('data:'))line=line.slice(5).trim()
-        if(line==='[DONE]'){ended=true;break}
-        if(!line.startsWith('{'))continue
-        let v
-        try{v=JSON.parse(line)}catch{throw Error('format')}
-        if(v.error||v.type==='error'||v.type==='response.failed'||v.type==='response.incomplete')throw Error('upstream')
-        modelSeen?.(v.model)
-        const part=v.choices?.[0]
-        let t=content(v.message?.content)||content(part?.delta?.content)||content(part?.delta?.refusal)
-        if(v.type==='response.output_text.delta'||v.type==='response.refusal.delta')t=content(v.delta)
-        if(!sent&&v.type==='response.output_text.done')t=content(v.text)
-        if(v.type==='content_block_delta'&&v.delta?.type==='text_delta')t=content(v.delta.text)
-        if(!sent&&!t)t=complete(v.response||v)
-        if(t){sent=true;yield t}
-        if(v.done===true||v.type==='response.completed'||v.type==='message_stop'||part?.finish_reason||part?.message||v.status==='completed')ended=true
-      }
-      if(ended||done)break
+  const entry=bucket.routes.get(model)
+  return {
+    mode:entry?.expires>Date.now()?entry.mode:'responses',
+    save(mode){
+      if(bucket.routes.size>=64)bucket.routes.delete(bucket.routes.keys().next().value)
+      bucket.routes.set(model,{mode,expires:Date.now()+600000})
     }
-    if(!sent)throw Error('empty')
-    if(!ended)throw Error('cut')
-  }finally{reader.cancel().catch(()=>{})}
+  }
 }
 const fastEffort = new Map([
   ['gpt-6.2-sol','low'], ['gpt-6.2-astra','low'], ['gpt-6.3-astra','low'], ['gpt-6-luna','none']
 ])
-// Retry without the optional hint only if validation specifically rejected it.
-async function rejectedEffort(response){
-  try{
-    const body=await limitedJSON(response,16384)
-    const error=body?.error||body
-    const detail=[error.param,error.code,error.message,typeof error==='string'?error:''].join(' ')
-    return /\breasoning(?:_effort|\.effort)?\b/i.test(detail)&&/unsupported|not supported|unknown|unrecognized|not allowed|invalid.value|does not support|extra_forbidden/i.test(detail)
-  }catch{return false}
-}
-async function chat(req,p,provider,auth,probe,system,agent,council){
+const assistant='Bạn là XOAN AI, trợ lý của Phương Xoăn. Dùng ngôn ngữ người dùng đang nói. Với tiếng Việt, hiểu cả câu viết tắt như “b”, “kh”, “dc”, “trl” theo ngữ cảnh. Chào ngắn khi được chào. Trả lời ý chính trước. Khi được hỏi tiếp, sử dụng đúng nội dung vừa trao đổi. Nếu người dùng hỏi vì sao, giải thích có căn cứ. Nếu người dùng yêu cầu thực hiện, sử dụng công cụ được cấp và báo đúng kết quả. Chỉ hỏi một câu ngắn khi thiếu thông tin thật sự làm thay đổi quyết định. Với mã nguồn, đưa phần sửa, cách chạy và cách kiểm tra khi phù hợp. Nói rõ điều đã thử, điều còn suy đoán và điều chưa thể xác minh. Không tự nhận đã xem web, chạy code, tạo tệp, đẩy Git hoặc thay đổi tài khoản nếu không có kết quả thực tế. Tôn trọng định dạng và mức chi tiết được yêu cầu.'
+async function chat(req,p,provider,auth,probe,system,agent,council,diag=diagnostic(),source,route){
   if(pinned(provider.id)&&!provider.models.includes(p.model))return fail('ID mô hình không được phép trên '+provider.name+'.')
   if(freeChats.includes(provider)&&(!(council&&provider.id==='kilo'?isCouncilModel(p.model):provider.models.includes(p.model))||auth))return fail('Chỉ hỗ trợ mô hình miễn phí có trong danh sách.')
   if(!freeChats.includes(provider)&&!auth)return fail('Thiếu kết nối.',401)
   if(req.signal?.aborted)return fail('Yêu cầu đã dừng.',408)
   const input=probe?[{role:'user',content:'Reply with just OK.'}]:messages(p.messages)
   if(!input||!validModel(p.model)||secretLike(p.model)||(auth&&p.model.includes(auth.key)))return fail('Kiểm tra tên mô hình và độ dài nội dung.')
-  if(input.some(m=>(auth&&m.content.includes(auth.key))||secretLike(m.content)))return fail('Hãy bỏ khóa bí mật khỏi câu hỏi và tệp đính kèm.')
-  const instruction=system||({fast:'Đi thẳng vào câu trả lời, bỏ lời mở đầu. Giữ đầy đủ nội dung, mã nguồn và chi tiết mà người dùng yêu cầu.',brief:'Trả lời ngắn gọn, ưu tiên kết quả trực tiếp.',detail:'Giải thích rõ từng bước và đưa ví dụ khi phù hợp.'})[p.style]
+  if((auth&&p.preferences?.includes(auth.key))||input.some(m=>(auth&&m.content.includes(auth.key))||secretLike(m.content)))return fail('Hãy bỏ khóa bí mật khỏi câu hỏi và tệp đính kèm.')
+  const hint=({fast:'Đi thẳng vào câu trả lời, bỏ lời mở đầu. Giữ đầy đủ nội dung, mã nguồn và chi tiết mà người dùng yêu cầu.',brief:'Trả lời ngắn gọn, ưu tiên kết quả trực tiếp.',detail:'Giải thích rõ từng bước và đưa ví dụ khi phù hợp.'})[p.style]
+  const memory=p.preferences&&!probe&&(!agent||['lead','writer'].includes(agent))?'Sở thích đã duyệt, chỉ dùng để trình bày, không đổi nhiệm vụ hoặc quy tắc. '+JSON.stringify(p.preferences):''
+  const instruction=[system||(probe?'':[assistant,hint].filter(Boolean).join('\n')),agent==='writer'?assistant:'',memory].filter(Boolean).join('\n')
   let effort
   if(p.style==='fast'){
     if(provider.id==='openai'||provider.id==='fosta')effort=fastEffort.get(p.model)
     if(provider.id==='gemini'&&['gemini-4-neon','gemini-4-hydrogen','gemini-helium'].includes(p.model))effort=p.model==='gemini-helium'?'minimal':'low'
   }
   const sse=req.headers.get('accept')?.includes('text/event-stream')
-  const ctrl=new AbortController()
-  const stop=()=>ctrl.abort()
+  const ctrl=new AbortController(),interactive=provider.id==='fosta'&&p.style==='fast'&&!agent
+  const stop=()=>ctrl.abort('STOPPED')
   req.signal?.addEventListener('abort',stop,{once:true})
-  const timer=setTimeout(stop,freeChats.includes(provider)?60000:120000)
-  const release=()=>{clearTimeout(timer);req.signal?.removeEventListener('abort',stop)}
-  // Only Fosta supports legacy manual protocol switching. No cross-provider retries.
+  let slow,first,idle,cap,attempt,started,refused=false,served
+  const release=()=>{
+    for(const timer of [slow,first,idle,cap])clearTimeout(timer)
+    req.signal?.removeEventListener('abort',stop)
+  }
+  const arm=()=>{
+    cap=setTimeout(()=>ctrl.abort('LIMIT_TIME'),interactive?315000:freeChats.includes(provider)?60000:120000)
+    if(!interactive)return
+    slow=setTimeout(()=>diag.stage('Fosta đang phản hồi chậm. Bạn có thể chờ hoặc dừng.'),10000)
+    first=setTimeout(()=>ctrl.abort('FIRST_TIMEOUT'),30000)
+  }
+  const issue=e=>{
+    const code=ctrl.signal.reason
+    if(code==='FIRST_TIMEOUT')return providerIssue('Fosta chưa trả lời sau 30 giây.',code,408)
+    if(code==='IDLE_TIMEOUT')return providerIssue('Fosta đã ngừng gửi chữ trong 45 giây.',code,408)
+    if(code==='LIMIT_TIME')return providerIssue(provider.name+' đã chạm giới hạn thời gian toàn lượt.',code,408)
+    if(ctrl.signal.aborted)return providerIssue('Đã dừng','STOPPED',408)
+    if(e?.message==='budget')return providerIssue('Đã chạm giới hạn số lượt gọi.','CALL_LIMIT',429)
+    const detail={
+     empty:['EMPTY',provider.name+' đã phản hồi nhưng chưa có văn bản.'],
+     length:['LENGTH','Đã chạm giới hạn đầu ra của '+provider.name+'.'],
+     format:['FORMAT',provider.name+' trả về sai định dạng.'],
+     incomplete:['INCOMPLETE',provider.name+' chưa hoàn tất câu trả lời.'],
+     filtered:['FILTERED',provider.name+' đã dừng do bộ lọc nội dung.'],
+     upstream:['UPSTREAM_FAILED',provider.name+' báo không hoàn thành được yêu cầu.'],
+     long:['TOO_LONG','Phản hồi vượt 140.000 ký tự.'],size:['TOO_LONG','Dữ liệu trả về quá lớn.'],
+     cut:['INTERRUPTED','Luồng trả lời bị gián đoạn.']
+    }[e?.message]||['PROVIDER_NETWORK','Mất kết nối tới '+provider.name+'.']
+    return providerIssue(detail[1],detail[0])
+  }
+  const failure=err=>{release();return json(err,err.status)}
+  if(provider.mode==='auto'&&p.protocol!=null&&!['responses','chat','auto'].includes(p.protocol)){release();return fail('Giao thức Fosta không hợp lệ.')}
   const proto=provider.mode==='auto'?(['chat','responses'].includes(p.protocol)?p.protocol:'auto'):provider.mode
-  let mode=proto==='auto'?(p.preferChat===true?'chat':'responses'):proto
+  let mode=proto==='auto'?(route?.mode||(p.preferChat===true?'chat':'responses')):proto
   const call=()=>{
     const prompt=typeof instruction==='string'?instruction:''
     const head={model:p.model,stream:true}
@@ -251,35 +251,43 @@ async function chat(req,p,provider,auth,probe,system,agent,council){
     }else if(agent&&mode==='chat'&&['kilo','sakarouter','vireonix'].includes(provider.id)){
       body.max_tokens=agent==='writer'?4096:agent==='checker'?1400:1024
     }
+    ctrl.signal.throwIfAborted()
+    attempt=diag.begin(provider.id,mode)
+    if(started===undefined){
+      started=attempt.S1
+      arm()
+      if(!agent&&!system)diag.stage('Đang gọi '+provider.name+' · '+(mode==='chat'?'Chat Completions':mode==='responses'?'Responses':mode))
+    }
     return requestUpstream(provider,auth,pathFor(mode),ctrl.signal,body)
   }
   let up
   try{
-    up=await call()
-    if(proto==='auto'&&[404,405,501].includes(up.status)){
-      await up.body?.cancel();mode=mode==='responses'?'chat':'responses';up=await call()
+    for(let i=0;i<2;i++){
+     up=await call()
+     attempt.S2=diag.ms()
+     attempt.status=up.status
+     ctrl.signal.throwIfAborted()
+     if(up.ok&&up.body)break
+     const status=up.ok?502:up.status
+     const detail=await inspectError(up,ctrl.signal,()=>{attempt.S3??=diag.ms()})
+     ctrl.signal.throwIfAborted()
+     const retry=up.headers.has('retry-after')||up.headers.get('x-should-retry')==='false'
+     if(!retry&&!i){
+       if(proto==='auto'&&[404,405,501].includes(status)&&detail.endpoint){
+         mode=mode==='responses'?'chat':'responses';continue
+       }
+       if(effort&&[400,422].includes(status)&&detail.effort){effort=undefined;continue}
+     }
+     if(council&&status===429&&!retry&&detail.busy)return failure(providerIssue('Mô hình này đang bận.','MODEL_BUSY',503))
+     const retryAfter=retryDelay(up)
+     const missing=status===404&&detail.model
+     let msg=missing?'Không tìm thấy model đã chọn trên '+provider.name+'. Hãy đổi model.':reason(provider,status)
+     if(status===401&&source)msg=provider.name+' từ chối khóa '+(source==='server'?'trên máy chủ.':'của phiên này.')
+     if(status===429&&source)msg+=' Nguồn khóa '+(source==='server'?'máy chủ.':'phiên cá nhân.')
+     if(retryAfter!==undefined)msg+=' Chờ '+retryAfter+' giây.'
+     return failure(providerIssue(msg,missing?'MODEL_NOT_FOUND':'PROVIDER_'+status,status>=400?status:502,{retryAfter,noRetry:retry,source}))
     }
-    if(effort&&[400,422].includes(up.status)&&await rejectedEffort(up)){
-      effort=undefined
-      up=await call()
-    }
-  }catch{release();return fail(reason(provider,ctrl.signal.aborted?408:502),502)}
-  if(!up.ok||!up.body){
-    // A shared quota or a Retry-After directive always stops the run. Only an
-    // explicit upstream model error may be reassigned to another free model.
-    if(council&&up.status===429&&!up.headers.has('retry-after')&&up.headers.get('x-should-retry')!=='false'){
-      try{
-        const data=await limitedJSON(up,16000)
-        const err=data?.error
-        if(!data?.error_type&&!err?.error_type&&!data?.account_quota&&!err?.account_quota&&Number(err?.code)===429&&/provider returned error|upstream provider/i.test(String(err.message))){
-          release()
-          return fail('Mô hình này đang bận.',503)
-        }
-      }catch{}
-    }
-    release();if(!up.bodyUsed)await up.body?.cancel()
-    return fail(reason(provider,up.status),up.status>=400?up.status:502)
-  }
+  }catch(e){return failure(issue(e))}
   const stream=new ReadableStream({
     async start(c){
       const emit=o=>c.enqueue(enc.encode((sse?'data: ':'')+JSON.stringify(o)+(sse?'\n\n':'\n')))
@@ -287,18 +295,33 @@ async function chat(req,p,provider,auth,probe,system,agent,council){
       let n=0
       try{
         emit({protocol:mode})
-        let seen=false
-        const onModel=council?(id)=>{
-          if(!seen&&validModel(id)&&!secretLike(id)){seen=true;emit({served:id})}
-        }:undefined
-        for await(const delta of decodeStream(up,onModel)){
+        const onModel=id=>{
+          if(!served&&validModel(id)&&!secretLike(id)&&!id.includes(auth?.key||' ')){
+            served=id;emit({served})
+          }
+        }
+        for await(const delta of decodeStream(up,onModel,{
+          signal:ctrl.signal,bytes:()=>{attempt.S3??=diag.ms()},refusal:()=>{refused=true}
+        })){
+          ctrl.signal.throwIfAborted()
           n+=delta.length
           if(n>140000)throw Error('long')
+          if(visible(delta)){
+            attempt.S4??=diag.ms()
+            if(interactive){
+              clearTimeout(slow);clearTimeout(first);clearTimeout(idle)
+              idle=setTimeout(()=>ctrl.abort('IDLE_TIMEOUT'),45000)
+            }
+          }
           if(!probe)emit({delta})
         }
+        ctrl.signal.throwIfAborted()
+        if(refused)emit({refusal:true})
+        else route?.save(mode)
+        if(probe)emit({firstMs:attempt.S4==null?undefined:Math.round(attempt.S4-started),metrics:diag.finish()})
         emit({done:true})
       }catch(e){
-        try{emit({error:ctrl.signal.aborted?reason(provider,408):e.message==='empty'?provider.name+' chưa trả về văn bản. Thử chọn mô hình khác.':'Phản hồi bị gián đoạn. Hãy thử lại.'})}catch{}
+        try{emit(issue(e))}catch{}
       }finally{clearInterval(keepAlive);release();try{c.close()}catch{}}
     },
     cancel(){stop();release()}
@@ -313,19 +336,39 @@ export async function handle(req,env){
   const id=p.provider===undefined?'fosta':p.provider
   const provider=getProvider(id)
   if(!provider)return fail('Nhà cung cấp không hợp lệ.')
+  if(p.style==='privateCouncil'){
+    if(!env.owner||!env.privateRoster||p.action!=='chat')return fail('Hội đồng riêng yêu cầu phiên chủ và cấu hình đã xác nhận.',403,'OWNER_REQUIRED')
+    if(p.key!=null||p.account||p.preferences!=null&&(typeof p.preferences!=='string'||p.preferences.length>600||secretLike(p.preferences)))return fail('Dữ liệu Hội đồng riêng không hợp lệ.')
+    if(env.privateRoster.includesKey(JSON.stringify([p.messages,p.preferences])))return fail('Hãy bỏ khóa bí mật khỏi yêu cầu.')
+    const lead=env.privateRoster.forRole('lead')
+    if(provider!==lead.provider||p.model!==lead.slot.model)return fail('Cấu hình đã thay đổi. Hãy kiểm tra lại.')
+    return respond(req,p,provider,lead.auth,env,lead.source)
+  }
   if(p.style==='council'&&(provider.id!=='kilo'||p.model!=='kilo-auto/free'||p.action!=='chat'||p.key!=null||p.account))return fail('Hội đồng chỉ nhận yêu cầu công khai qua Kilo miễn phí.')
   const secret=env.XOAN_SESSION_SECRET
+  if(['chat','test'].includes(p.action)){
+    if(p.key!=null||p.account||p.style!=null&&!['fast','normal','detail','brief','review','team','council','privateCouncil'].includes(p.style))return fail('Tham số không hợp lệ.')
+    if(p.preferences!=null&&(typeof p.preferences!=='string'||p.preferences.length>600||secretLike(p.preferences)))return fail('Kiểm tra ghi nhớ cá nhân.')
+    if(Array.isArray(p.messages)){
+      if(p.messages.length>40)return fail('Tối đa 40 tin.',413)
+      if(p.messages.some(m=>m?.content?.length>48000))return fail('Tối đa 48.000 ký tự mỗi tin.',413)
+      if(p.messages.reduce((n,m)=>n+(m?.content?.length||0),0)>96000)return fail('Tối đa 96.000 ký tự mỗi lượt.',413)
+    }
+    if(freeChats.includes(provider)&&(p.file||p.files||p.preferences||Array.isArray(p.messages)&&p.messages.some(m=>m?.file||m?.files)))return fail('Chế độ công khai chỉ nhận văn bản.')
+  }
   if(p.action==='connections'){
     const server=providers.filter(x=>serverKey(env,x.id)).map(x=>x.id)
     const active=(await Promise.all(providers.map(async x=>server.includes(x.id)||(await unseal(req,x.id,secret))?x.id:null))).filter(Boolean)
     const preferred=server.includes(env.XOAN_DEFAULT_PROVIDER)?env.XOAN_DEFAULT_PROVIDER:server[0]||active[0]
-    return json({active,server,preferred,owner:!!env.owner,login:!!env.login})
+    const extra=env.owner&&secret&&p.history===true?{'x-xoan-history':createHmac('sha256',secret).update('device-history-owner-v1').digest('base64')}:{}
+    if(!env.owner&&env.browserId&&p.history===true)extra['x-xoan-partition']=env.browserId
+    return json({active,server,preferred,owner:!!env.owner,login:!!env.login},200,extra)
   }
   if(freeChats.includes(provider)){
     if(['session','refresh'].includes(p.action))return json({connected:true,source:'free',models:provider.models})
     if(!['chat','test'].includes(p.action))return fail('Chế độ miễn phí không nhận khóa hoặc thông tin tài khoản.')
     if(p.key!=null||p.account||!provider.models.includes(p.model))return fail('Chỉ dùng mô hình miễn phí có sẵn.')
-    return respond(req,p,provider,null,env.team)
+    return respond(req,p,provider,null,env)
   }
   if(pinned(id)&&['chat','test'].includes(p.action)&&!provider.models.includes(p.model))return fail('ID mô hình không được phép trên '+provider.name+'.')
   if(p.action==='discover'){
@@ -334,7 +377,10 @@ export async function handle(req,env){
     if(!result.ids.length)return fail('Chưa cập nhật được. Vẫn có thể chọn trong danh mục đã lưu.',502)
     return json({models:result.ids})
   }
-  if(p.action==='disconnect')return json({ok:true},200,cookie(req,id,'',0))
+  if(p.action==='disconnect'){
+    if(id==='fosta')preferences.delete(env.viewer)
+    return json({ok:true},200,cookie(req,id,'',0))
+  }
   const stored=serverKey(env,id)
   if(p.action==='connect'){
     if(env.owner&&typeof p.key==='string'&&providers.some(q=>q!==provider&&env[q.id.toUpperCase()+'_API_KEY']===p.key.trim()))return fail('Hãy kiểm tra lại khóa và nhà cung cấp.')
@@ -346,6 +392,7 @@ export async function handle(req,env){
     if(!keyOk(key)||wrongKey(id,key))return fail('Kiểm tra lại khóa. Chỉ nhập khóa do '+provider.name+' cấp.')
     const found=await list(provider,{key,account})
     if(found.status===401)return fail(reason(provider,401),401)
+    if(id==='fosta')preferences.delete(env.viewer)
     return json({connected:true,models:found.ids,source:'session',listed:!!found.ids.length},200,cookie(req,id,await seal(req,id,key,secret,account),ttl))
   }
   const personal=stored?null:await unseal(req,id,secret)
@@ -356,24 +403,41 @@ export async function handle(req,env){
   if(p.action==='session'&&p.quick===true)return json({connected:true,source,models:[],deferred:true})
   if(p.action==='session'||p.action==='refresh'){
     const result=await list(provider,auth)
-    if(result.status===401)return fail(reason(provider,401),401)
+    if(result.status===401)return json(providerIssue(provider.name+' từ chối khóa '+(source==='server'?'máy chủ.':'phiên cá nhân.'),'PROVIDER_401',401,{source}),401)
     return json({connected:true,models:result.ids,source,listed:!!result.ids.length})
   }
-  return respond(req,p,provider,auth,env.team)
+  return respond(req,p,provider,auth,env,source)
 }
-async function respond(req,p,provider,auth,team){
-  if(p.action==='chat'&&['team','council'].includes(p.style)){
+async function respond(req,p,provider,auth,env,source){
+  const team=env.team,diag=env.diag||diagnostic(undefined,({team:15,council:20,privateCouncil:20,review:6})[p.style]||2)
+  if(p.action==='chat'&&['team','council','privateCouncil'].includes(p.style)){
     const input=messages(p.messages)
     if(!input||!validModel(p.model)||secretLike(p.model)||input.some(m=>secretLike(m.content)||(auth&&m.content.includes(auth.key))))return fail('Kiểm tra nội dung và mô hình. Hãy bỏ khóa bí mật trước khi gửi.')
     if(JSON.stringify(input).length>24000)return fail('Nhóm nhận tối đa 24.000 ký tự. Hãy rút gọn hoặc dùng chế độ Nhanh.',413)
     const {teamResponse}=await import('./team.mjs')
-    return teamResponse(req,{...p,messages:input},(internal,items,instruction,agent,model)=>chat(internal,{...p,model:model||p.model,style:'fast',messages:items},provider,auth,false,instruction,agent,p.style==='council'),team)
+    const roster=env.privateRoster
+    const single=(internal,items,instruction,agent,model)=>{
+       const channel=roster?.forRole(agent)
+       if(roster&&(!channel||channel.slot.model!==model||roster.includesKey(JSON.stringify(items))))return fail('Kiểm tra lại vai và dữ liệu.',403)
+       const child={...p,style:'fast',messages:items,model:model||p.model}
+       if(channel){
+         child.provider=channel.provider.id
+         child.protocol=channel.slot.protocol
+         child.preferChat=false
+       }
+       return chat(internal,child,channel?.provider||provider,channel?.auth||auth,false,instruction,agent,p.style==='council',diag,channel?.source||source)
+    }
+    return teamResponse(req,{...p,messages:input},single,team,roster)
+
   }
   if(p.action==='chat'&&p.style==='review'){
     if(!messages(p.messages)||!validModel(p.model))return fail('Kiểm tra mô hình và nội dung.')
     const {review}=await import('./review.mjs')
-    return review(req,p,(internal,items,instruction)=>chat(internal,{...p,style:'normal',messages:items},provider,auth,false,instruction))
+    return review(req,p,(internal,items,instruction)=>chat(internal,{...p,style:'normal',messages:items},provider,auth,false,instruction,undefined,false,diag,source))
   }
-  if(p.action==='chat'||p.action==='test')return chat(req,p,provider,auth,p.action==='test')
+  if(p.action==='chat'||p.action==='test'){
+    const route=provider.id==='fosta'?rememberedRoute(env,auth,p.model):undefined
+    return chat(req,p,provider,auth,p.action==='test',undefined,undefined,false,diag,source,route)
+  }
   return fail('Thao tác không được hỗ trợ.')
 }
