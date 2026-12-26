@@ -7,8 +7,18 @@ export const catalog=[
  ['claude-opus-5-5','Claude Opus 5.5'],
  ['claude-fable-5-1','Claude Fable 5.1']
 ]
-export const label=id=>catalog.find(x=>x[0]===id)?.[1] || id
-export const family=id=>/claude/i.test(id)?'Claude':/gpt|^o[1-9]/i.test(id)?'GPT':'Khác'
-export const validModel=id=>typeof id==='string' && /^[0-9a-zA-Z][a-zA-Z0-9_./:-]{0,99}$/.test(id)
+const names=new Map([...catalog,
+ ['openrouter/free','OpenRouter Free'],['gemini-helium','Gemini Helium'],['gemini-4-neon','Gemini 4 Neon'],
+ ['gemini-4-hydrogen','Gemini 4 Hydrogen'],['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite'],
+ ['deepseek-flash','DeepSeek Flash'],['deepseek-v4-pro','DeepSeek V4 Pro'],
+ ['openai/gpt-oss-20b','GPT-OSS 20B'],['openai/gpt-oss-120b','GPT-OSS 120B'],
+ ['claude-sonnet-5-6','Claude Sonnet 5.6'],['claude-opus-5-6','Claude Opus 5.6'],['claude-fable-5-2','Claude Fable 5.2'],['claude-haiku-5-5','Claude Haiku 5.5'],
+ ['grok-4.7','Grok 4.7'],['mistral-small-latest','Mistral Small'],['mistral-large-latest','Mistral Large'],
+ ['google/gemma-4-31b-it:free','Gemma 4 31B'],['z-ai/glm-5.3:free','GLM 5.3']
+])
+export const label=id=>names.get(id) || id
+export const family=id=>/claude/i.test(id)?'Claude':/gpt|^o[1-9]/i.test(id)?'GPT':/gemini|gemma/i.test(id)?'Google':/deepseek/i.test(id)?'DeepSeek':'Khác'
+export const validModel=id=>typeof id==='string' && /^[0-9a-zA-Z@~][a-zA-Z0-9_.\/:@~-]{0,179}$/.test(id)&&!id.includes('..')&&!id.includes('//')
+export const freeRoute=id=>id==='openrouter/free'||id.endsWith(':free')
 export const demoQuery='Viết hàm cộng hai số bằng JS'
 export const demoAnswer=['Bạn có thể viết như sau','','```javascript','function sum(a, b) {','  return a + b;','}','```','','Ví dụ, `sum(2, 3)` trả về **5**.'].join('\n')

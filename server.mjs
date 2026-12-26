@@ -4,6 +4,9 @@ import {extname,join} from 'node:path'
 import {createReadStream,existsSync} from 'node:fs'
 import {Readable} from 'node:stream'
 import {randomBytes} from 'node:crypto'
+import {ownerConfig,ownerRoute,isOwner} from './owner.mjs'
+import {scopedEnv} from './server-keys.mjs'
+import {loginRoute} from './openrouter-login.mjs'
 import {handle} from './fosta.mjs'
 
 const root=fileURLToPath(new URL('./dist/',import.meta.url))
@@ -11,11 +14,11 @@ if(!existsSync(join(root,'index.html')))throw Error('Chạy npm ci && npm run bu
 const port=Number(process.env.PORT||3000)
 const host=process.env.HOST||(process.env.PORT?'0.0.0.0':'127.0.0.1')
 const local=['localhost','127.0.0.1','::1'].includes(host)
-const env={
-  XOAN_SESSION_SECRET:process.env.XOAN_SESSION_SECRET||randomBytes(32).toString('hex'),
-  FOSTA_API_KEY:local?process.env.FOSTA_API_KEY:undefined
-}
-if(env.XOAN_SESSION_SECRET.length<32)throw Error('XOAN_SESSION_SECRET phải dài ít nhất 32 ký tự.')
+const config=ownerConfig(process.env)
+const secret=process.env.XOAN_SESSION_SECRET||randomBytes(32).toString('hex')
+const guest=scopedEnv(process.env,secret,false,!!config)
+const privateEnv=scopedEnv(process.env,secret,true,!!config)
+if(secret.length<32)throw Error('XOAN_SESSION_SECRET phải dài ít nhất 32 ký tự.')
 const mime={'.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.html':'text/html; charset=utf-8','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'}
 const queue=new Map()
 setInterval(()=>{const now=Date.now();for(const [addr,s] of queue)if(s.until<now)queue.delete(addr)},60_000).unref()
@@ -33,11 +36,19 @@ const server=http.createServer(async(req,res)=>{
   const error=(status,msg)=>{if(!res.headersSent)res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:msg}))}
   try{
     const path=new URL(req.url,'http://localhost').pathname
+    const tls=req.headers['x-forwarded-proto']==='https'||!!req.socket.encrypted
+    if(path.startsWith('/openrouter/'))return await loginRoute(req,res,tls,secret)
+    if(path.startsWith('/owner/'))return ownerRoute(req,res,config,tls)
     if(path==='/api/xoan'){
       if(req.method!=='POST')return error(405,'Chỉ chấp nhận POST.')
       if(overLimit(req.socket))return error(429,'Hãy chờ một phút rồi thử lại.')
-      const tls=req.headers['x-forwarded-proto']==='https'||req.socket.encrypted
       if(!local&&!tls)return error(403,'Máy chủ công khai cần HTTPS.')
+      const origin=req.headers.origin
+      if(origin&&origin!==(tls?'https':'http')+'://'+req.headers.host)return error(403,'Nguồn yêu cầu không hợp lệ.')
+      if(req.headers['sec-fetch-site']&&!['same-origin','none'].includes(req.headers['sec-fetch-site']))return error(403,'Nguồn yêu cầu không hợp lệ.')
+      const loopback=local&&/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(req.headers.host)
+      const verified=loopback||(tls&&req.headers.host==='xoan-ai.onrender.com'&&isOwner(req,config))
+      const env=verified?privateEnv:guest
       const controller=new AbortController()
       res.on('close',()=>{if(!res.writableEnded)controller.abort()})
       const headers=new Headers()

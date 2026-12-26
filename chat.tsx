@@ -1,21 +1,27 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react'
+import React,{useEffect,useRef,useState} from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import {
   PanelLeft, Menu, SquarePen, Search, Check, X, Plus, Bookmark, MessageSquare, Copy, RefreshCw,
   Paperclip, SlidersHorizontal, Send, Square, ChevronDown, ChevronRight, CodeXml, FileText, Lightbulb, Languages,
   Settings2, Sun, Moon, Trash2, Plug, KeyRound, Eye, EyeOff, LoaderCircle, BookOpen, Bot,
-  CircleAlert, FileCode2, MessagesSquare, Pencil, Monitor, RotateCcw, CheckCircle2, Cable, Ellipsis, Link2, Zap
+  CircleAlert, FileCode2, MessagesSquare, Pencil, Monitor, CheckCircle2, Ellipsis, Link2, Zap
 } from 'lucide-react'
-import {catalog,label,family,demoQuery,demoAnswer} from './models.mjs'
+import {label,demoQuery,demoAnswer,validModel} from './models.mjs'
+import {getProvider,secretLike,protocolsByMode,providers} from './providers.mjs'
+import {Providers,Models,Badge} from './choices'
 
 type FileData={name:string,text:string}
-type Message={role:'user'|'assistant',content:string,model?:string,file?:FileData,star?:boolean,error?:string,firstMs?:number}
-type Conversation={id:string,title:string,time:number,items:Message[],sample?:boolean}
-type Panel=''|'model'|'style'|'connection'|'search'|'saved'|'ideas'|'settings'|'delete'|'rename'|'menu'|'clear'
+type Message={role:'user'|'assistant',content:string,model?:string,file?:FileData,star?:boolean,review?:string,error?:string,firstMs?:number}
+type Conversation={id:string,title:string,time:number,provider?:string,items:Message[],sample?:boolean}
+type Panel=''|'providers'|'model'|'style'|'connection'|'search'|'saved'|'ideas'|'settings'|'delete'|'rename'|'menu'|'clear'
 type Session={connected:boolean,source?:'session'|'server',models:string[],listed?:boolean,deferred?:boolean}
-const basics=catalog.map(x=>x[0])
-const styles=[['fast','Nhanh','Dùng tối đa 12 tin gần nhất. Giảm mức suy luận nếu GPT hỗ trợ.'],['normal','Cân bằng','Mức suy luận mặc định, tối đa 32 tin gần nhất.'],['brief','Ngắn gọn','Ưu tiên câu trả lời ngắn'],['detail','Chi tiết','Giải thích từng bước, kèm ví dụ']]
+function savedModel(id:string){
+  const p=getProvider(id)!
+  const value=read('model.'+id,id==='fosta'?read('model',''):'')
+  return validModel(value)&&!secretLike(value)?value:p.models[0]
+}
+const styles=[['fast','Nhanh','Dùng tối đa 12 tin gần nhất. Giảm suy luận cho các mô hình có hỗ trợ.'],['normal','Cân bằng','Mức suy luận mặc định, tối đa 32 tin gần nhất.'],['brief','Ngắn gọn','Ưu tiên câu trả lời ngắn'],['detail','Chi tiết','Giải thích từng bước, kèm ví dụ'],['review','Kiểm tra kỹ','Cùng mô hình soạn, tự chấm và sửa tối đa 2 lần. Dùng 2–6 lượt xử lý, có thể chậm và tốn phí hơn.']]
 const protocols=[['auto','Tự động'],['responses','Responses'],['chat','Chat Completions']]
 const cards=[
   {icon:CodeXml,name:'Viết code',color:'#2459ff',starter:'Viết giúp mình ',ex:'Viết hàm JavaScript kiểm tra địa chỉ email và minh họa bằng 3 ví dụ.'},
@@ -36,7 +42,7 @@ const api=async(data:{action:string,[key:string]:unknown},signal?:AbortSignal)=>
   if(!r.ok){const j:any=await r.json().catch(()=>null);throw Object.assign(Error(j?.error||'Yêu cầu thất bại. Hãy thử lại.'),{status:r.status})}
   return r
 }
-async function receive(r:Response,onText:(s:string)=>void,onProtocol?:(p:string)=>void){
+async function receive(r:Response,onText:(s:string)=>void,onProtocol?:(p:string)=>void,onStage?:(s:string)=>void,onReview?:(s:string)=>void){
   if(!r.body)throw Error('Máy chủ chưa gửi phản hồi.')
   const reader=r.body.getReader(),d=new TextDecoder()
   let rest='',whole='',done=false
@@ -50,6 +56,8 @@ async function receive(r:Response,onText:(s:string)=>void,onProtocol?:(p:string)
       const line=row.trim()
       if(!line||line.startsWith(':'))continue
       const ev=JSON.parse(line.startsWith('data:')?line.slice(5):line)
+      if(ev.stage)onStage?.(ev.stage)
+      if(ev.review)onReview?.(ev.review)
       if(ev.protocol)onProtocol?.(ev.protocol)
       if(ev.error)throw Error(ev.error)
       if(ev.delta){whole+=ev.delta;onText(whole)}
@@ -59,10 +67,6 @@ async function receive(r:Response,onText:(s:string)=>void,onProtocol?:(p:string)
   if(!done)throw Error('Phản hồi bị gián đoạn.')
 }
 function Logo({cls=''}:{cls?:string}){return <img className={'orb '+cls} alt="" src="/orb.svg" draggable="false"/>}
-function ModelIcon({id}:{id:string}){
-  const f=family(id)
-  return f==='Claude'?<svg width="25" height="25" viewBox="0 0 24 24" aria-hidden>{Array.from({length:12},(_,i)=><path key={i} fill="#ed774d" d="M11.1 12L10.8 1.6Q11 .6 12.4 1.1L12.8 12Z" transform={'rotate('+(i*30+(i%3)*2)+' 12 12)'}/>)}</svg>:f==='GPT'?<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" aria-hidden>{Array.from({length:6},(_,i)=><path d="M9.1 13.65V6.95C9.1 1.35 16.8 .3 18.75 5.55" transform={'rotate('+60*i+' 12 12)'} key={i}/>)}</svg>:<Bot size={23}/>
-}
 const copy=async(text:string)=>{try{await navigator.clipboard.writeText(text);return true}catch{const el=document.createElement('textarea');el.value=text;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();let ok=false;try{ok=document.execCommand('copy')}catch{}el.remove();return ok}}
 function CopyButton({text}:{text:string}){
   const [ok,set]=useState(false)
@@ -76,20 +80,20 @@ function CodeBox({children}:any){
   return <div className="codebox"><div>{lang==='javascript'?'JavaScript':lang}<CopyButton text={text}/></div><pre><code>{tokens.map((t,i)=>i%2?<span key={i} className={/^(?:\/\/|#)/.test(t)?'gray':/^['"]/.test(t)?'green':/^\d/.test(t)?'orange':tokens[i+1]?.startsWith('(')?'cyan':'purple'}>{t}</span>:t)}</code></pre></div>
 }
 const mdWidgets={pre:CodeBox,img:({alt}:any)=><span>{alt||'Hình ảnh'}</span>,a:({href,children}:any)=>/^https?:\/\//i.test(href||'')?<a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>:<span>{children}</span>,table:({children}:any)=><div className="tablebox"><table>{children}</table></div>}
-const titles:Record<string,string>={model:'Chọn mô hình',style:'Cách trả lời',connection:'Kết nối Fosta',search:'Tìm cuộc trò chuyện',saved:'Tin nhắn đã lưu',ideas:'Thư viện câu hỏi',settings:'Cài đặt',clear:'Xóa toàn bộ lịch sử?',delete:'Xóa cuộc trò chuyện?',rename:'Đổi tên',menu:'Cuộc trò chuyện'}
+const titles:Record<string,string>={model:'Chọn mô hình',style:'Cách trả lời',providers:'Chọn API',connection:'Kết nối API',search:'Tìm cuộc trò chuyện',saved:'Tin nhắn đã lưu',ideas:'Thư viện câu hỏi',settings:'Cài đặt',clear:'Xóa toàn bộ lịch sử?',delete:'Xóa cuộc trò chuyện?',rename:'Đổi tên',menu:'Cuộc trò chuyện'}
 const emptySession:Session={connected:false,models:[]}
 const RichText=React.memo(function RichText({text,live}:{text:string,live:boolean}){
   return <div className="markdown">{live&&text.length>6500?<div className="live-text">{text}</div>:<Markdown skipHtml remarkPlugins={[gfm]} components={mdWidgets}>{text}</Markdown>}</div>
 })
-function PendingReply({ready}:{ready:boolean}){
+function PendingReply({ready,name,status}:{ready:boolean,name:string,status:string}){
   const [seconds,setSeconds]=useState(0)
   useEffect(()=>{
     const start=performance.now()
     const id=setInterval(()=>setSeconds(Math.floor((performance.now()-start)/1000)),1000)
     return ()=>clearInterval(id)
   },[])
-  const stage=seconds>=15?'Vẫn đang chờ phản hồi':ready?'Đang chờ chữ đầu tiên':'Đang chờ Fosta'
-  return <div className="wait-row"><div className="dots" aria-hidden><i/><i/><i/></div><span className="wait-label">{stage}</span><span aria-hidden>{seconds} giây</span></div>
+  const stage=seconds>=15?'Vẫn đang chờ phản hồi':ready?'Đang chờ chữ đầu tiên':'Đang chờ '+name
+  return <div className="wait-row"><div className="dots" aria-hidden><i/><i/><i/></div><span className="wait-label">{status||stage}</span><span aria-hidden>{seconds} giây</span></div>
 }
 const normalize=(items:Message[],fast:boolean)=>{
   let chars=0
@@ -108,9 +112,23 @@ export default function Chat(){
   const [loaded,init]=useState(false),[threads,setThreads]=useState<Conversation[]>([])
   const [active,setActive]=useState(''),[draft,setDraft]=useState(''),[file,setFile]=useState<FileData>()
   const [left,setLeft]=useState(false),[fold,setFold]=useState(false),[panel,setPanel]=useState<Panel>(''),[query,setQuery]=useState('')
-  const [model,setModel]=useState('gpt-6.2-sol'),[style,setStyle]=useState('fast'),[protocol,setProtocol]=useState('auto')
+  const [provider,setProvider]=useState('openrouter'),[linked,setLinked]=useState<string[]>([])
+  const prov=getProvider(provider)!
+  const [model,setModel]=useState('openrouter/free'),[style,setStyle]=useState('fast'),[protocol,setProtocol]=useState('auto')
   const [theme,setTheme]=useState('light'),[busy,setBusy]=useState(false),[waiting,setWait]=useState(false),[loading,setLoading]=useState(true)
   const [upstreamReady,setUpstreamReady]=useState(false)
+  const [stage,setStage]=useState('')
+  const [access,setAccess]=useState({owner:false,login:false,server:[] as string[]})
+  const [liveApp,setLiveApp]=useState(false)
+  const canSignIn=access.login&&!access.owner
+  const signIn=canSignIn?<a href="/owner/start" target="_top" className="unlock"><KeyRound size={16}/>Mở khóa riêng</a>:null
+  const logout=async()=>{
+    try{
+      const r=await fetch('/owner/logout',{method:'POST',headers:{'x-xoan-client':'chat'}})
+      if(!r.ok)throw Error()
+      location.replace('/')
+    }catch{notify('Chưa đăng xuất được. Hãy thử lại.')}
+  }
   const catalogVersion=useRef(0),chatRoutes=useRef(new Map<string,number>())
   const [session,setSession]=useState<Session>(emptySession),[note,setNote]=useState(''),[alert,setAlert]=useState(''),[reveal,setReveal]=useState(false)
   const [focusId,target]=useState(''),[newName,setNewName]=useState(''),[passed,setPassed]=useState<string[]>([])
@@ -119,50 +137,102 @@ export default function Chat(){
   const modal=useRef<HTMLDialogElement>(null),notifyTimer=useRef<any>(null)
   const current=active==='sample'?example:threads.find(x=>x.id===active)
   const selected=threads.find(x=>x.id===focusId)
-  const models=useMemo(()=>Array.from(new Set([...session.models,...basics])),[session.models])
+  const viewAPI=()=>show(session.connected?'connection':'providers')
+  async function connections(){
+    const j=await (await api({action:'connections'})).json() as {active:string[],server:string[],preferred?:string,owner:boolean,login:boolean}
+    setLinked(j.active)
+    setAccess({owner:j.owner,login:j.login,server:j.server||[]})
+    return j
+  }
+  function chooseProvider(next:string,fromHistory=false){
+    if(!getProvider(next))return
+    if(!fromHistory)save('chosenByUser',true)
+    if(next!==provider){
+      if(!fromHistory&&current){setActive('');setDraft('');setFile(undefined)}
+      setProvider(next);setModel(savedModel(next));setSession(emptySession);setPassed([])
+      setLoading(true);chatRoutes.current.clear()
+      void configure('session',undefined,next)
+    }
+    if(!fromHistory)show(access.server.includes(next)?'':'connection')
+  }
+  async function loadModels(){
+    if(session.connected){await configure('refresh');return}
+    const version=catalogVersion.current
+    setAlert('')
+    try{
+      const result=await (await api({provider,action:'discover'})).json() as {models:string[]}
+      if(version===catalogVersion.current){
+        setSession(s=>({...s,models:result.models}))
+        setAlert('Đã tải '+result.models.length+' mô hình công khai. Chưa dùng khóa.')
+      }
+    }catch(e:any){if(version===catalogVersion.current)setAlert(e.message)}
+  }
   const favorites=panel==='saved'?threads.flatMap(t=>t.items.filter(m=>m.star).map(m=>({thread:t,msg:m}))):[]
   const labelStyle=styles.find(x=>x[0]===style)?.[1]
   function notify(s:string){setNote(s);clearTimeout(notifyTimer.current);notifyTimer.current=setTimeout(()=>setNote(''),3200)}
   function show(next:Panel){setLeft(false);setAlert('');setReveal(false);setQuery('');setPanel(next)}
   function jump(id:string){
+    const t=threads.find(x=>x.id===id)
+    if(t)chooseProvider(t.provider||'fosta',true)
     if(active!==id){run.current?.abort();run.current=null;setBusy(false);setDraft('');setFile(undefined);setActive(id)}
     setLeft(false);show('');stick.current=true
     requestAnimationFrame(()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight})
   }
   function start(){jump('');setDraft('');setFile(undefined);input.current?.focus()}
   function seed(s:string){if(active==='sample')jump('');show('');setDraft(s);input.current?.focus()}
-  async function configure(action:string,key?:string){
+  async function configure(action:string,key?:string,id=provider,account=''){
+    const name=getProvider(id)!.name
     const version=++catalogVersion.current
     setWait(true);setAlert('')
     try{
-      const r=await api({action,key,quick:action==='session'}),j=await r.json() as Session
+      const r=await api({action,key,provider:id,account,quick:action==='session'}),j=await r.json() as Session
       if(version!==catalogVersion.current)return
-      if(action==='connect'||action==='disconnect')chatRoutes.current.clear()
-      if(j.deferred){
+      if(action==='connect'||action==='disconnect'){chatRoutes.current.clear();void connections().catch(()=>{})}
+      if(j.deferred&&getProvider(id)!.list){
         // The cookie is valid locally. Model discovery must not block sending.
-        void api({action:'refresh'}).then(res=>res.json()).then(catalog=>{
+        void api({action:'refresh',provider:id}).then(res=>res.json() as Promise<Session>).then(catalog=>{
           if(version===catalogVersion.current)setSession(catalog)
         }).catch(e=>{
-          if(version===catalogVersion.current&&e.status===401){setSession(emptySession);notify(e.message)}
+          if(version===catalogVersion.current&&e.status===401){setPassed([]);notify(e.message)}
         })
       }
       if(action==='disconnect'){setSession(emptySession);setPassed([]);show('');notify('Đã ngắt kết nối');return}
       setSession(j)
       if(action==='connect'){
         if(pass.current)pass.current.value=''
-        setPassed([]);show('');notify(j.listed?'Đã nhận danh sách model từ Fosta':'Đã lưu cho phiên này. Hãy thử model để kiểm tra khóa.')
+        setPassed([]);setReveal(false)
+        setAlert('Đã lưu khóa '+name+' trong phiên này. Bấm Thử mô hình để xác nhận quyền chat.')
       }
-      if(action==='refresh')setAlert(j.listed?'Đã đồng bộ danh sách Fosta.':'Không nhận được danh sách. Đang dùng danh mục công khai.')
+      if(action==='refresh')setAlert(j.listed?'Đã tải '+j.models.length+' mô hình từ '+name+'.':'Không lấy được danh sách. Bạn vẫn có thể thử một ID mô hình.')
     }catch(e:any){
       if(version!==catalogVersion.current)return
       if(action==='session')notify(e.message);else setAlert(e.message)
     }finally{if(version===catalogVersion.current){setWait(false);setLoading(false)}}
   }
   useEffect(()=>{
+    setLiveApp(location.origin==='https://xoan-ai.onrender.com')
+    const linkedProvider=new URLSearchParams(location.search).get('connected')
+    if(linkedProvider){
+      window.history.replaceState(null,'','/')
+      if(linkedProvider==='failed')notify('Chưa kết nối OpenRouter. Bạn có thể thử lại.')
+    }
     const saved=read('threads',[])
     setThreads(Array.isArray(saved)?saved:[])
-    setTheme(read('theme','light'));setModel(read('model','gpt-6.2-sol'));setStyle(read('replyStyle', ['detail','brief'].includes(read('style',''))?read('style',''):'fast'));setProtocol(read('protocol','auto'))
-    init(true);void configure('session')
+    const old=read('provider',read('model','')||saved?.length?'fosta':'openrouter')
+    const id=getProvider(old)?old:'openrouter'
+    setProvider(id);setTheme(read('theme','light'));setModel(savedModel(id));setStyle(read('replyStyle', ['detail','brief'].includes(read('style',''))?read('style',''):'fast'));setProtocol(read('protocol','auto'))
+    init(true)
+    const version=++catalogVersion.current
+    let live=true
+    void connections().then(j=>{
+      if(!live||version!==catalogVersion.current)return
+      const preferred=j.preferred&&getProvider(j.preferred)?j.preferred:id
+      const newLogin=linkedProvider==='openrouter'&&j.active.includes('openrouter')
+      const next=newLogin?'openrouter':j.server.length?(j.server.includes(old)&&read('chosenByUser',false)?old:preferred):j.active.includes(id)?id:preferred
+      setProvider(next);setModel(newLogin?'openrouter/free':savedModel(next))
+      if(newLogin)notify('Đã kết nối OpenRouter · Mô hình miễn phí')
+      void configure('session',undefined,next)
+    }).catch(()=>{if(live&&version===catalogVersion.current)void configure('session',undefined,id)})
     const keys=(e:KeyboardEvent)=>{
       if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();show('search')}
       if(e.key==='Escape')setLeft(false)
@@ -171,9 +241,9 @@ export default function Chat(){
     const vv=window.visualViewport
     const resize=()=>{if(vv&&vv.scale===1){document.documentElement.style.setProperty('--vh',vv.height+'px');document.documentElement.style.setProperty('--vtop',vv.offsetTop+'px')}}
     resize();vv?.addEventListener('resize',resize);vv?.addEventListener('scroll',resize)
-    return ()=>{window.removeEventListener('keydown',keys);vv?.removeEventListener('resize',resize);vv?.removeEventListener('scroll',resize)}
+    return ()=>{live=false;window.removeEventListener('keydown',keys);vv?.removeEventListener('resize',resize);vv?.removeEventListener('scroll',resize)}
   },[])
-  useEffect(()=>{if(loaded){save('theme',theme);save('model',model);save('replyStyle',style);save('protocol',protocol)}},[loaded,theme,model,style,protocol])
+  useEffect(()=>{if(loaded){save('theme',theme);save('provider',provider);save('model.'+provider,model);save('replyStyle',style);save('protocol',protocol)}},[loaded,theme,model,style,protocol,provider])
   useEffect(()=>{if(loaded&&!busy&&!save('threads',threads))notify('Bộ nhớ thiết bị đầy. Lịch sử mới chưa được lưu.')},[loaded,threads,busy])
   useEffect(()=>{if(panel){if(!modal.current?.open)modal.current?.showModal()}else modal.current?.close()},[panel])
   useEffect(()=>{if(input.current){input.current.style.height='auto';input.current.style.height=Math.min(146,input.current.scrollHeight)+'px'}},[draft])
@@ -181,47 +251,50 @@ export default function Chat(){
   function toggleSave(i:number){setThreads(ts=>ts.map(t=>t.id===active?{...t,items:t.items.map((x,k)=>k===i?{...x,star:!x.star}:x)}:t))}
   async function checkModel(){
     if(!session.connected){show('connection');return}
+    const checkVersion=catalogVersion.current
     setWait(true);setAlert('')
     try{
       const start=performance.now()
-      const r=await api({action:'test',model,protocol,style,preferChat:preferChat()})
+      const r=await api({action:'test',provider,model,protocol,style,preferChat:preferChat()})
       await receive(r,()=>{},rememberRoute)
-      setPassed(x=>[...x,model]);setAlert(label(model)+' đã phản hồi sau '+((performance.now()-start)/1000).toFixed(1).replace('.',',')+' giây.')
-    }catch(e:any){setAlert(e.message)}finally{setWait(false)}
+      if(checkVersion!==catalogVersion.current)return
+      setPassed(x=>Array.from(new Set([...x,model])));setAlert(label(model)+' đã phản hồi sau '+((performance.now()-start)/1000).toFixed(1).replace('.',',')+' giây.')
+    }catch(e:any){if(checkVersion===catalogVersion.current){setPassed(x=>x.filter(id=>id!==model));setAlert(e.message)}}finally{if(checkVersion===catalogVersion.current)setWait(false)}
   }
   function preferChat(){return protocol==='auto'&&(chatRoutes.current.get(model)||0)>Date.now()}
   function rememberRoute(selected:string){
-    if(protocol!=='auto')return
+    if(provider!=='fosta'||protocol!=='auto')return
     if(selected==='chat')chatRoutes.current.set(model,Date.now()+10*60*1000)
     else chatRoutes.current.delete(model)
   }
   async function ask(retry=false){
-    if(run.current||busy||loading||(!retry&&!draft.trim()&&!file))return
+    if(run.current||busy||waiting||loading||(!retry&&!draft.trim()&&!file))return
     if(!session.connected){show('connection');return}
-    if(/sk-[a-z0-9_-]{16,}/i.test(draft+(file?.text||''))){notify('Hãy bỏ khóa bí mật khỏi nội dung trước khi gửi.');return}
+    if(secretLike(draft+(file?.text||''))){notify('Hãy bỏ khóa bí mật khỏi nội dung trước khi gửi.');return}
+    if(current&&!current.sample&&(current.provider||'fosta')!==provider){notify('Hãy mở chat mới khi đổi API.');return}
     const previous=current?.items||[]
     const msg:Message={role:'user',content:draft.trim()||'Tóm tắt nội dung của tệp này.',file}
     const history=retry?previous.slice(0,-1):[...previous,msg]
     if(history.at(-1)?.role!=='user')return
     const id=current&&!current.sample?current.id:uuid()
-    const c:Conversation={id,title:current&&!current.sample?current.title:(msg.content||file?.name||'Trò chuyện mới').slice(0,70),time:Date.now(),items:[...history,{role:'assistant',content:'',model}]}
+    const c:Conversation={id,provider,title:current&&!current.sample?current.title:(msg.content||file?.name||'Trò chuyện mới').slice(0,70),time:Date.now(),items:[...history,{role:'assistant',content:'',model}]}
     const ctrl=new AbortController()
-    run.current=ctrl;setBusy(true);setUpstreamReady(false);stick.current=true
+    run.current=ctrl;setBusy(true);setUpstreamReady(false);setStage("");stick.current=true
     setActive(id);setThreads(ts=>[c,...ts.filter(t=>t.id!==id)].slice(0,100))
     if(!retry){setDraft('');setFile(undefined)}
     const started=performance.now()
-    let received='',firstMs:number|undefined,timer:ReturnType<typeof setTimeout>|undefined
+    let received='',reviewInfo:string|undefined,firstMs:number|undefined,timer:ReturnType<typeof setTimeout>|undefined
     function paint(error?:string){
       if(timer!==undefined){clearTimeout(timer);timer=undefined}
       const text=firstMs===undefined?'':received
       const latency=firstMs
       setThreads(ts=>ts.map(t=>{
         if(t.id!==id||t.items.at(-2)!==history.at(-1))return t
-        return {...t,items:[...t.items.slice(0,-1),{...t.items.at(-1)!,content:text,model,error,firstMs:latency}]}
+        return {...t,items:[...t.items.slice(0,-1),{...t.items.at(-1)!,content:text,model,error,review:reviewInfo,firstMs:latency}]}
       }))
     }
     try{
-      const response=await api({action:'chat',model,protocol,style,preferChat:preferChat(),messages:normalize(history,style==='fast')},ctrl.signal)
+      const response=await api({action:'chat',provider,model,protocol,style,preferChat:preferChat(),messages:normalize(history,style==='fast')},ctrl.signal)
       if(run.current===ctrl)setUpstreamReady(true)
       await receive(response,s=>{
         received=s
@@ -230,11 +303,11 @@ export default function Chat(){
           firstMs=Math.round(performance.now()-started)
           paint()
         }else if(timer===undefined)timer=setTimeout(()=>paint(),s.length>3000?100:48)
-      },rememberRoute)
-      paint(firstMs===undefined?'Fosta chưa trả về văn bản. Hãy thử lại.':undefined)
+      },rememberRoute,status=>{if(run.current===ctrl)setStage(status)},value=>{reviewInfo=value})
+      paint(firstMs===undefined?prov.name+' chưa trả về văn bản. Hãy thử lại.':undefined)
       if(run.current===ctrl)setPassed(ids=>ids.includes(model)?ids:[...ids,model])
     }catch(e:any){
-      if(e.status===401&&run.current===ctrl){catalogVersion.current++;setSession(emptySession)}
+      if(e.status===401&&run.current===ctrl){catalogVersion.current++;setPassed([])}
       paint(ctrl.signal.aborted?'Đã dừng tạo câu trả lời.':e.message)
     }finally{
       if(timer!==undefined)clearTimeout(timer)
@@ -246,9 +319,10 @@ export default function Chat(){
     if(f.size>32000||!/\.(txt|md|css|json|py|html|js|mjs|csv|ts|tsx|jsx|yaml|yml)$/i.test(f.name)){notify('Chọn tệp văn bản hoặc mã nguồn tối đa 32 KB.');return}
     try{const text=await f.text();if(!text.trim()||text.includes('\0'))throw Error();setFile({name:f.name,text});input.current?.focus()}catch{notify('Không đọc được tệp. Hãy chọn tệp văn bản UTF-8.')}
   }
-  const select=(id:string)=>{setModel(id);show('')}
+  const select=(id:string)=>{setModel(id);show(session.connected?'':'connection')}
   const chatRow=(t:Conversation)=><div className={'chatrow '+(active===t.id?'active':'')} key={t.id}><button onClick={()=>jump(t.id)}><MessageSquare size={17}/><span>{t.title}</span></button><button aria-label={'Tùy chọn '+t.title} onClick={()=>{target(t.id);setNewName(t.title);show('menu')}}><Ellipsis size={18}/></button></div>
-  const connectLabel=session.connected?(passed.includes(model)?'Đã phản hồi':session.listed?'Đã kết nối':'Đã có khóa'):'Kết nối Fosta'
+  const connectLabel=session.connected?(passed.includes(model)?'Đã phản hồi':session.source==='server'?'Đã cấu hình trên Render':'Đã lưu khóa'):'Kết nối API'
+  const accountInput=useRef<HTMLInputElement>(null)
   return <div className={'app '+(fold?'fold ':'')+(left?'opened ':'')+(current?'onchat ':'')} data-theme={theme}>
     {left&&<button className="back" onClick={()=>setLeft(false)} aria-label="Đóng thanh bên"/>}
     <aside>
@@ -261,7 +335,7 @@ export default function Chat(){
       </nav>
       <div className="history"><h3>Gần đây</h3>{threads.length?threads.map(chatRow):<div className="emptyHist">Chưa có cuộc trò chuyện nào.</div>}</div>
       <div className="sidefoot">
-        <button onClick={()=>show('connection')} className="connectrow"><Plug/>{connectLabel}<ChevronRight/></button>
+        <button onClick={()=>show('providers')} disabled={busy||waiting} className="connectrow"><Plug/>Chọn API<small>{providers.length}</small></button>
         <button className="user" onClick={()=>show('settings')}><span className="avatar">P</span><div>Phương Xoăn<small>Không gian cá nhân</small></div><Settings2/></button>
       </div>
     </aside>
@@ -269,7 +343,7 @@ export default function Chat(){
       <header className="top">
         <button className="plain mobile" aria-label="Mở thanh bên" onClick={()=>setLeft(true)}><Menu size={25}/></button>
         {fold&&<button className="plain desk" aria-label="Mở thanh bên" onClick={()=>setFold(false)}><PanelLeft size={20}/></button>}
-        <button className="model" disabled={busy} onClick={()=>show('model')}><span>{label(model)}</span><ChevronDown size={17} strokeWidth={2.4}/></button>
+        <button className="model" disabled={busy||waiting} onClick={()=>show('model')}><span>{label(model)}</span><ChevronDown size={17} strokeWidth={2.4}/></button>
         <div className="right">
           <button aria-label="Đổi giao diện" className="plain desk" onClick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='dark'?<Sun size={20}/>:<Moon size={19}/>}</button>
           <button className="plain create" onClick={start} aria-label="Cuộc trò chuyện mới"><SquarePen size={22}/></button>
@@ -287,11 +361,12 @@ export default function Chat(){
         {current.items.map((m,i)=>m.role==='user'?<div key={i} className="outgoing"><div>{m.file&&<small><FileText size={16}/>{m.file.name}</small>}{m.content}</div></div>:
           <article key={i}>
             <div className="assistant"><Logo/>XOAN AI{m.model&&m.model!==model&&<small>{label(m.model)}</small>}</div>
-            {m.content?<RichText text={m.content} live={busy&&i===current.items.length-1}/>:!m.error&&busy&&i===current.items.length-1?<PendingReply ready={upstreamReady}/>:null}
+            {m.content?<RichText text={m.content} live={busy&&i===current.items.length-1}/>:!m.error&&busy&&i===current.items.length-1?<PendingReply ready={upstreamReady} name={prov.name} status={stage}/>:null}
+            {m.review&&<p className="reviewNote">{m.review}</p>}
             {m.error&&<div className="error"><CircleAlert size={18}/>{m.error}</div>}
             <div className="actions">
               {m.content&&<CopyButton text={m.content}/>}
-              {m.content&&<button className="plain" aria-label={m.star?'Bỏ lưu':'Lưu câu trả lời'} onClick={()=>{if(current.sample){const id=uuid();setThreads(ts=>[{...example,time:Date.now(),sample:false,id,items:example.items.map(x=>({...x,star:x.role==='assistant'}))},...ts]);setActive(id)}else toggleSave(i)}}><Bookmark size={18} fill={m.star?'currentColor':'none'}/></button>}
+              {m.content&&<button className="plain" aria-label={m.star?'Bỏ lưu':'Lưu câu trả lời'} onClick={()=>{if(current.sample){const id=uuid();setThreads(ts=>[{...example,provider,time:Date.now(),sample:false,id,items:example.items.map(x=>({...x,star:x.role==='assistant'}))},...ts]);setActive(id)}else toggleSave(i)}}><Bookmark size={18} fill={m.star?'currentColor':'none'}/></button>}
               {i===current.items.length-1&&!busy&&<button className="plain" aria-label="Tạo lại" onClick={()=>ask(true)}><RefreshCw size={17}/>{m.error&&'Thử lại'}</button>}
               {m.error&&<button onClick={()=>show('connection')}>Kiểm tra kết nối</button>}
               {!m.error&&m.firstMs!=null&&<small className="timing">Chữ đầu sau {(m.firstMs/1000).toFixed(1).replace('.',',')} s</small>}
@@ -307,12 +382,18 @@ export default function Chat(){
             <input type="file" hidden ref={pick} accept=".txt,.md,.css,.json,.py,.html,.js,.mjs,.csv,.ts,.tsx,.jsx,.yaml,.yml" onChange={e=>{void attach(e.currentTarget.files?.[0]);e.currentTarget.value=''}}/>
             <button title="Đính kèm tệp văn bản, tối đa 32 KB" aria-label="Đính kèm tệp" className="plain" onClick={()=>pick.current?.click()}><Paperclip size={21}/></button>
             <span className="divider"/>
-            <button className="preset" onClick={()=>show('style')}>{style==='fast'?<Zap size={18} className="fast-icon"/>:<SlidersHorizontal size={19}/>}{labelStyle}<ChevronDown size={15}/></button>
+            <button disabled={busy} className="preset" onClick={()=>show('style')}>{style==='fast'?<Zap size={18} className="fast-icon"/>:<SlidersHorizontal size={19}/>}{labelStyle}<ChevronDown size={15}/></button>
             {busy?<button className="send" onClick={()=>run.current?.abort()} aria-label="Dừng trả lời"><Square size={16} fill="currentColor"/></button>:
-            <button className="send" aria-label="Gửi tin nhắn" disabled={loading} onClick={()=>{if(!draft.trim()&&!file){if(!session.connected)show('connection');else input.current?.focus()}else void ask()}}><Send size={21}/></button>}
+            <button className="send" aria-label="Gửi tin nhắn" disabled={loading||waiting} onClick={()=>{if(!draft.trim()&&!file){if(!session.connected)show('providers');else input.current?.focus()}else void ask()}}><Send size={21}/></button>}
           </div>
         </div>
-        <div className="signature">{!session.connected&&!loading?<button onClick={()=>show('connection')}><Plug size={14}/> Kết nối Fosta</button>:<button onClick={()=>show('connection')}>XOAN AI</button>}</div>
+        <div className="signature">
+          {!loading&&!session.connected&&signIn}
+          {liveApp&&!loading&&!session.connected&&!canSignIn&&!linked.includes('openrouter')&&<a className="unlock" href="/openrouter/start" target="_top">Dùng OpenRouter</a>}
+          <button disabled={busy||waiting} onClick={viewAPI} className={session.connected?'online':'invite'}>
+            {session.connected?<><Plug size={15}/>{prov.name}{session.source==='server'&&<span className="count">Render</span>}<ChevronDown size={15}/></>:<><Plug size={15}/>{canSignIn||access.owner?'Chọn API':'Kết nối API'}<span className="count">{providers.length}</span></>}
+          </button>
+        </div>
       </section>
     </main>
     {note&&<div role="status" className="notice">{note}</div>}
@@ -321,45 +402,47 @@ export default function Chat(){
         <div className="handle"/>
         <header><h2>{titles[panel]}</h2><button className="plain" aria-label="Đóng" onClick={()=>show('')}><X size={23}/></button></header>
         <div className="sheetBody">
-          {['model','search','saved'].includes(panel)&&<label className="find"><Search size={20}/><input value={query} placeholder={panel==='model'?'Tìm mô hình':'Tìm tin nhắn'} onChange={e=>setQuery(e.target.value)}/>{query&&<button className="plain" onClick={()=>setQuery('')}><X size={16}/></button>}</label>}
-          {panel==='model'&&<>
-            {['GPT','Claude','Khác'].map(name=>{
-              const ids=models.filter(id=>family(id)===name&&match(id+' '+label(id),query))
-              return ids.length?<section className="family" key={name}><h3>{name}{name==='Claude'&&<small>Cần nạp tiền trên Fosta</small>}</h3>{ids.map(id=><button className={'entry '+(id===model?'chosen':'')} onClick={()=>select(id)} key={id}><ModelIcon id={id}/><span>{label(id)}</span>{passed.includes(id)?<small>Đã thử</small>:session.models.includes(id)?<small>Từ API</small>:null}{model===id&&<Check className="tick" size={21}/>}</button>)}</section>:null
-            })}
-            {!models.some(id=>match(id+' '+label(id),query))&&<p>Không tìm thấy mô hình.</p>}
-            <button className="subbtn" onClick={()=>show('connection')}><Cable size={17}/>{session.connected?'Kiểm tra quyền dùng model':'Kết nối khóa Fosta'}</button>
-          </>}
+          {['search','saved'].includes(panel)&&<label className="find"><Search size={20}/><input value={query} placeholder="Tìm tin nhắn" onChange={e=>setQuery(e.target.value)}/>{query&&<button className="plain" onClick={()=>setQuery('')}><X size={16}/></button>}</label>}
+          {(panel==='providers'||panel==='connection'||panel==='settings')&&canSignIn&&<div className="gate">{signIn}<small>Dùng khóa trên Render sau khi xác nhận tài khoản của Phương.</small></div>}
+          {(panel==='providers'||panel==='connection'&&provider==='openrouter')&&liveApp&&!linked.includes('openrouter')&&<div className="gate"><a href="/openrouter/start" target="_top" className="unlock">Dùng OpenRouter</a><small>Đăng nhập và cấp quyền một lần. Bắt đầu với mô hình miễn phí. Phiên mã hóa 30 ngày.</small></div>}
+          {panel==='providers'&&<Providers selected={provider} active={linked} pick={chooseProvider} blocked={busy||waiting} hasThread={!!current}/>}
+          {panel==='model'&&<Models p={prov} model={model} connected={session.connected} passed={passed} received={session.models} onMore={loadModels} choose={select} openKeys={()=>show('connection')} openList={()=>show('providers')}/>}
           {panel==='style'&&styles.map(([k,v,d])=><button key={k} className={'entry big '+(k===style?'chosen':'')} onClick={()=>{setStyle(k);show('')}}><span>{v}<small>{d}</small></span>{k===style&&<Check size={19}/>}</button>)}
           {panel==='ideas'&&<><button className="entry big" onClick={()=>jump('sample')}><MessagesSquare/><span>Xem hội thoại mẫu<small>Phản hồi có mã JavaScript · Không dùng token</small></span><ChevronRight size={17}/></button>{cards.map(({name,ex,icon:I,color})=><button className="entry big" key={name} onClick={()=>seed(ex)}><I color={color}/><span>{name}<small>{ex}</small></span></button>)}</>}
           {panel==='search'&&<div className="results">{threads.filter(t=>match(t.title+' '+t.items.map(m=>m.content).join(' '),query)).map(chatRow)}<p className="none">Không có cuộc trò chuyện phù hợp.</p></div>}
           {panel==='saved'&&<div className="results">{favorites.filter(x=>match(x.msg.content,query)).map(({thread,msg},i)=><button className="entry big" key={i} onClick={()=>jump(thread.id)}><Bookmark size={17}/><span>{thread.title}<small>{msg.content.slice(0,120)}</small></span></button>)}<p className="none">Chưa có tin nhắn phù hợp. Bấm biểu tượng đánh dấu dưới câu trả lời để lưu.</p></div>}
           {panel==='connection'&&<>
-            <div className="info"><div className="plugicon"><KeyRound size={20}/></div><div><strong>{session.connected?connectLabel:'Khóa API cá nhân'}</strong><p>{session.connected?'Đang chọn '+label(model):'Dùng khóa từ Fosta để trò chuyện với GPT và Claude.'}</p></div></div>
+            <button className="scopeBtn" disabled={busy||waiting} onClick={()=>show('providers')}><Badge p={prov}/><b>{prov.name}</b><span>Đổi API</span><ChevronRight size={16}/></button>
+            <div className="origin">{new URL(prov.base).hostname}</div>
+            <p className="provNote">{prov.note}</p>
+            <button className="entry modelChoice" disabled={waiting||busy} onClick={()=>show('model')}><Bot size={20}/><span>{label(model)}<small>{session.connected?connectLabel:'Chọn mô hình'}</small></span><ChevronRight size={17}/></button>
             {session.connected&&<>
-              <div className="stack">
-                <button className="entry" onClick={()=>show('model')}><ModelIcon id={model}/><span>{label(model)}</span><ChevronRight size={18}/></button>
-                <button disabled={waiting||busy} className="entry" onClick={checkModel}><CheckCircle2 size={18}/>Thử model này</button>
-                <button disabled={waiting} className="entry" onClick={()=>configure('refresh')}><RefreshCw size={17}/>Đồng bộ mô hình</button>
+              <div className="probeRow">
+               <button disabled={waiting||busy} onClick={checkModel}><CheckCircle2 size={17}/>Thử mô hình</button>
+               {prov.list&&<button disabled={waiting||busy} onClick={()=>configure('refresh')}><RefreshCw size={16}/>Đồng bộ</button>}
               </div>
-              <p>{session.listed?'Fosta trả về '+session.models.length+' model.':'Đang dùng danh mục công khai của Fosta.'} Nút thử gửi một câu ngắn và có thể tốn token. Việc có tên trong danh sách chưa đảm bảo khóa có quyền sử dụng.</p>
+              <p className="fineprint">{session.listed?'Đã nhận '+session.models.length+' mô hình. ':''}Nút thử gửi một câu ngắn, có thể tốn phí. Kết quả lấy danh mục chưa xác nhận quyền chat.</p>
+              <button className="primary" disabled={waiting} onClick={()=>show('')}>Vào trò chuyện</button>
             </>}
-            <form onSubmit={e=>{e.preventDefault();const key=pass.current?.value.trim();if(key)void configure('connect',key)}}>
-              <label className="tiny" htmlFor="fkey">{session.connected?'Thay khóa':'API key Fosta'}</label>
-              <label className="find"><KeyRound size={19}/><input autoComplete="off" autoCapitalize="none" spellCheck={false} type={reveal?'text':'password'} id="fkey" placeholder="Dán khóa mới tại đây" ref={pass} maxLength={512} required/><button type="button" className="plain" onClick={()=>setReveal(x=>!x)} aria-label={reveal?'Ẩn khóa':'Hiện khóa'}>{reveal?<EyeOff size={19}/>:<Eye size={19}/>}</button></label>
-              <p>Khóa được mã hóa trong cookie riêng của trình duyệt trong 12 giờ. Khi bạn gửi, máy chủ chuyển nội dung và tệp văn bản đến Fosta.</p>
-              <button className="primary" disabled={waiting||busy}>{waiting?<LoaderCircle className="spin" size={18}/>:<Plug size={18}/>} {session.connected?'Thay khóa':'Kết nối Fosta'}</button>
+            {session.source==='server'?<p className="fineprint">Đã dùng khóa lưu trên Render. Khi bạn gửi, nội dung được chuyển đến {prov.name}. Khóa được giữ trên máy chủ.</p>:<>
+            {access.login&&access.owner&&<p className="fineprint">Chưa có khóa Render hợp lệ cho {prov.name}. Bạn có thể thêm một lần trong Environment hoặc kết nối tạm bên dưới.</p>}
+            <form autoComplete="off" key={provider} onSubmit={e=>{e.preventDefault();const key=pass.current?.value.trim();if(key&&!waiting&&!busy)void configure('connect',key,provider,accountInput.current?.value.trim()||'')}}>
+              {provider==='cloudflare'&&<><label className="tiny" htmlFor="cfid">Account ID</label><label className="find"><input autoComplete="off" spellCheck={false} id="cfid" pattern="[0-9A-Fa-f]{32}" ref={accountInput} type="text" placeholder="32 ký tự" required maxLength={32}/></label></>}
+              <div className="keyRow"><label htmlFor="fkey">{session.connected?'Thay khóa':'Khóa API'}</label><a target="_blank" rel="noopener noreferrer" href={prov.keys}><Link2 size={16}/>Lấy khóa</a></div>
+              <label className="find"><KeyRound size={18}/><input autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} type={reveal?'text':'password'} id="fkey" placeholder={'Dán khóa '+prov.name} ref={pass} maxLength={512} required/><button type="button" className="plain" onClick={()=>setReveal(x=>!x)} aria-label={reveal?'Ẩn khóa':'Hiện khóa'}>{reveal?<EyeOff size={19}/>:<Eye size={19}/>}</button></label>
+              <button className={session.connected?'subbtn':'primary'} disabled={waiting||busy}>{waiting?<LoaderCircle className="spin" size={18}/>:<Plug size={18}/>} {session.connected?'Thay khóa':'Kết nối '+prov.name}</button>
             </form>
-            <div className="secondary"><a target="_blank" rel="noreferrer" href="https://dashboard.fosta.app/"><Link2 size={16}/> Bảng điều khiển</a><a href="https://t.me/mmo_api_codex_bot" target="_blank" rel="noreferrer">Lấy khóa</a></div>
-            {session.source==='session'&&<button className="subbtn red" disabled={waiting||busy} onClick={()=>configure('disconnect')}>Ngắt kết nối</button>}
-            <button className="subbtn" onClick={()=>jump('sample')}><BookOpen size={17}/> Xem hội thoại mẫu</button>
+            <p className="fineprint">Phiên nhập tay được mã hóa trong cookie 12 giờ. Đăng nhập OpenRouter giữ phiên tối đa 30 ngày. Máy chủ XOAN AI chuyển khóa, tin nhắn và tệp đến {prov.name} khi bạn gửi. <a href={prov.docs} target="_blank" rel="noopener noreferrer">Tài liệu API</a></p></>}
+            {session.source==='session'&&<button className="subbtn red" disabled={waiting||busy} onClick={()=>configure('disconnect')}>Ngắt kết nối {prov.name}</button>}
+            {!session.connected&&<button className="subbtn" onClick={()=>jump('sample')}><BookOpen size={17}/> Xem hội thoại mẫu</button>}
           </>}
           {panel==='settings'&&<>
-            <button className="entry big" onClick={()=>show('connection')}><Plug/><span>Fosta<small>{connectLabel}</small></span><ChevronRight size={18}/></button>
+            {access.login&&access.owner&&<button className="entry big red" disabled={waiting||busy} onClick={logout}><KeyRound/><span>Đăng xuất khỏi Render<small>{access.server.length} API đã cấu hình · Lịch sử vẫn nằm trên thiết bị</small></span></button>}
+            <button className="entry big" disabled={waiting||busy} onClick={()=>show('connection')}><Plug/><span>{prov.name}<small>{connectLabel}</small></span><ChevronRight size={18}/></button>
             <h3>Giao diện</h3><div className="segment">{[['light','Sáng'],['dark','Tối'],['auto','Hệ thống']].map(([k,v],i)=>{const I=[Sun,Moon,Monitor][i];return <button key={k} className={theme===k?'chosen':''} onClick={()=>setTheme(k)}><I size={17}/>{v}</button>})}</div>
             <h3>Giao thức API</h3>
-            {protocols.map(([k,v])=><button className="entry" key={k} onClick={()=>setProtocol(k)}><span>{v}</span>{protocol===k&&<Check className="tick" size={20}/>}</button>)}
-            <p>Tự động ưu tiên Responses và chỉ đổi sang Chat Completions khi đường dẫn không được hỗ trợ.</p>
+            {provider==='fosta'?<>{protocols.map(([k,v])=><button className="entry" key={k} onClick={()=>setProtocol(k)}><span>{v}</span>{protocol===k&&<Check className="tick" size={20}/>}</button>)}
+            <p>Tự động ưu tiên Responses và chỉ đổi sang Chat Completions khi đường dẫn không được hỗ trợ.</p></>:<p>{protocolsByMode[prov.mode as keyof typeof protocolsByMode]} · {prov.name}</p>}
             <h3>Dữ liệu</h3><p>Lưu tối đa 100 cuộc trò chuyện trên trình duyệt này. Chế độ Nhanh gửi tối đa 12 tin nhắn gần nhất. Các chế độ khác gửi tối đa 32 tin.</p>
             <button disabled={!threads.length||busy} className="entry red" onClick={()=>show('clear')}><Trash2 size={18}/>Xóa lịch sử</button><p className="credit">XOAN AI · By Phương Xoăn</p>
           </>}

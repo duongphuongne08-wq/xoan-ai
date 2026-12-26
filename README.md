@@ -1,51 +1,115 @@
 # XOAN AI · By Phương Xoăn
 
-Bản Node.js độc lập, kèm mã nguồn React và kiểm thử ngoại tuyến. Không kèm khóa API hay lịch sử trò chuyện.
+Trò chuyện văn bản với 30 nhà cung cấp API. Chọn một dịch vụ để bắt đầu. Các khóa cấu hình trên Render chỉ khả dụng sau khi chủ trang xác nhận danh tính.
 
-## Dùng trên điện thoại
+## Dùng ngay trên iPhone
 
-1. Mở bản web đang chạy bằng Safari. Nhấn **Kết nối Fosta** ở dưới khung chat.
-2. Nhập khóa mới của bạn. Nếu khóa cũ từng xuất hiện trong chat, hãy thu hồi nó qua Fosta. Nên dùng khóa con có giới hạn riêng. Không dùng khóa OpenAI hoặc Anthropic tại đây.
-3. Chạm tên mô hình phía trên, thử GPT 6.2 Sol trước. Trong bảng kết nối, chọn **Thử model này** nếu muốn kiểm tra bằng một yêu cầu ngắn có thể tốn token. Chỉ đổi model sẽ không gửi tin nhắn.
-4. Vào **☰ → Thư viện câu hỏi → Xem hội thoại mẫu** để xem giao diện không cần kết nối. Dùng biểu tượng đánh dấu để lưu, biểu tượng sao chép để lấy code và nút dừng để ngắt câu trả lời.
-5. Nếu Fosta không hỗ trợ Responses cho model đã chọn, vào **☰ → Phương Xoăn → Giao thức API → Chat Completions**. Nếu không đủ quyền, kiểm tra số dư và gói tại [Fosta](https://dashboard.fosta.app/). Fosta công bố cần nạp tiền để dùng Claude.
+**Chủ trang** mở [XOAN AI trên Render](https://xoan-ai.onrender.com/owner/start) trong Safari. Xác nhận bằng tài khoản ChatGPT đã được cấp quyền trên trang riêng của XOAN AI. Trình duyệt nhớ phiên tối đa 30 ngày. Đăng xuất trong Cài đặt. Lịch sử được lưu riêng trong từng trình duyệt, hãy xóa lịch sử khi dùng thiết bị chung.
 
-## Khi phải chờ câu trả lời
+**Không cần dán khóa** khi dùng OpenRouter. Chọn **Chọn API → Dùng OpenRouter** rồi đăng nhập, xem hạn mức và cấp quyền bên OpenRouter. Ứng dụng nhận khóa qua [OAuth PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth), bắt đầu với `openrouter/free` và lưu phiên mã hóa HttpOnly tối đa 30 ngày trên trình duyệt đó. Muốn thu hồi quyền, ngắt kết nối rồi xóa khóa trên OpenRouter. Nếu chuyển sang mô hình trả phí, dịch vụ có thể trừ tiền theo mức sử dụng.
 
-- **Nhanh** là chế độ mặc định. Web gửi tối đa 12 tin gần nhất, ưu tiên trả lời trực tiếp và yêu cầu giảm mức suy luận trên một số model GPT. Model bạn chọn vẫn được giữ nguyên. Nếu công việc cần ngữ cảnh dài hoặc suy luận nhiều, chạm **Nhanh** dưới ô nhập rồi chọn **Cân bằng**.
-- Khi mở lại web với phiên còn hạn, bạn có thể gửi tin trong lúc danh sách model đang tải. Lần kết nối khóa mới vẫn cần kiểm tra với Fosta.
-- Đồng hồ đo thời gian chờ. Dòng **Chữ đầu sau … s** đo từ khi gửi đến khi trình duyệt nhận phần văn bản đầu tiên, bao gồm thời gian truyền qua mạng. Nếu nhà cung cấp trả cả câu trong một lần, web phải chờ đến lúc có nội dung đó.
+**Nhanh** truyền câu trả lời trực tiếp từ API. **Kiểm tra kỹ** dùng [LangChain.js](https://github.com/langchain-ai/langchainjs) để tạo chỉ dẫn và [LangGraph.js](https://github.com/langchain-ai/langgraphjs) để điều phối cùng mô hình qua các bước soạn, chấm, sửa và chấm lại. Tối đa hai lần sửa. Thông thường mất 2–6 lượt xử lý và có thể tốn thêm phí. Điểm do chính mô hình tự chấm, có thể sai. Nội dung quá dài hoặc lần kiểm tra bị lỗi sẽ có cảnh báo. Không có tìm kiếm web tự động.
 
-## Chạy trên Linux hoặc máy cá nhân
+## Nhập khóa tạm thời nếu cần
 
-Dùng Node.js 24. Chạy các lệnh sau trong thư mục dự án.
+1. Mở XOAN AI bằng Safari, chạm **Chọn API** dưới ô chat. Đang có khóa thì chạm tên nhà cung cấp rồi chọn **Đổi API**.
+2. Chọn **Miễn phí** để xem các nhà cung cấp có hạn mức miễn phí cho một số mô hình. Mục **Dùng thử** có điều kiện riêng. Xem bảng giá tại trang của nhà cung cấp trước khi dùng.
+3. Để bắt đầu, chọn **OpenRouter** và giữ **OpenRouter Free**. Chạm **Lấy khóa**, tạo khóa cá nhân giới hạn chi tiêu, quay lại và dán vào ô **Khóa API**. Không gửi khóa qua tin nhắn. OpenRouter chọn một mô hình miễn phí cho từng yêu cầu. Danh sách có thể thay đổi.
+4. Bấm **Kết nối**, sau đó **Thử mô hình**. Nút thử gửi một yêu cầu ngắn, có thể tính phí. Khi có kết quả, chọn **Vào trò chuyện**. Muốn đổi mô hình, chạm tên ở đầu màn hình. Có thể tìm chính xác bằng ID. Đồng bộ danh sách không đảm bảo tài khoản có quyền sử dụng từng mô hình.
+5. Đối với [Google Gemini](https://aistudio.google.com/docs/pricing), Helium có hạn mức miễn phí. Chỉ chọn Gemini 4 Neon nếu đã có dự án API trả phí. Groq có thể thử GPT-OSS 20B. Với Cloudflare, thêm Account ID 32 ký tự và token giới hạn quyền Workers AI.
+6. Nếu đã dùng Fosta, mở lại chat cũ sẽ chọn đúng Fosta. Nếu mất phiên, vào **Kết nối API → Fosta**. Chuyển nhà cung cấp luôn mở chat mới. Mở lịch sử để quay lại. Mỗi nhà cung cấp ghi nhớ một mô hình đã chọn trên trình duyệt.
+7. Để thoát, chạm tên API dưới ô nhập, chọn **Ngắt kết nối** cho từng khóa. Xóa lịch sử riêng ở **Cài đặt** nếu dùng thiết bị chung.
 
-```bash
-npm ci
-npm test
-npm run build
-npm start
-```
+## Phạm vi và kiểm tra
 
-Mở http://127.0.0.1:3000 trên chính máy đó.
+- Hỗ trợ văn bản, tệp văn bản tối đa 32 KB, Markdown, sao chép mã, lưu tin nhắn, dừng, tạo lại, đếm thời gian đến chữ đầu tiên. Chế độ Nhanh chỉ gửi tối đa 12 tin gần nhất. Chế độ khác gửi tối đa 32. Thời gian thực tế phụ thuộc dịch vụ và kết nối.
+- Đồng bộ cần API hỗ trợ liệt kê mô hình. Bảy danh mục công khai có bản lưu ID ngày 26/12/2026. Nếu không đồng bộ được, chọn mô hình có sẵn hoặc nhập ID trong ô tìm kiếm. Danh mục có thể chứa các mô hình hết hạn hoặc không hỗ trợ chat.
+- Khóa đi qua máy chủ XOAN AI tới đúng dịch vụ đã chọn. Khóa được mã hóa trong cookie HttpOnly riêng, thời hạn 12 giờ. Dịch vụ trung gian có thể chuyển tiếp nội dung đến bên vận hành mô hình. Lịch sử và tệp nằm trong trình duyệt, tối đa 100 hội thoại. Không nhập thông tin nhạy cảm. Chức năng phát hiện khóa dán nhầm chỉ nhận biết một số định dạng.
+- 401 thường cần kiểm tra khóa. 402 liên quan đến số dư. 403 có thể do quyền truy cập hoặc khu vực. 404 nên kiểm tra ID mô hình. 429 báo chạm hạn mức. Ứng dụng không tự chuyển sang nhà cung cấp khác khi gặp lỗi.
+- Kiểm thử giao thức sử dụng dữ liệu mô phỏng. Danh sách API bên dưới ghi rõ nơi tạo khóa và điểm gửi yêu cầu. Chưa xác nhận chat bằng khóa cá nhân. Không có khóa trong mã nguồn.
 
-## Chạy bằng Render Web Service
+## Triển khai Node.js và Render
 
-- Kết nối kho GitHub này với Render, dùng nhánh main.
-- Chọn runtime Node, Build Command `npm ci && npm test && npm run build`, Start Command `npm start`, Health Check Path `/healthz`.
-- Render cấp PORT. Khi mở kết nối từ bên ngoài, máy chủ cần HTTPS qua proxy chuyển tiếp x-forwarded-proto.
-- Nếu cần giữ phiên đăng nhập khi máy chủ khởi động lại, cấu hình biến bí mật XOAN_SESSION_SECRET với một giá trị ngẫu nhiên riêng có ít nhất 32 ký tự. Nếu bỏ trống, ứng dụng tự sinh khi khởi động. Có thể sinh giá trị bằng `openssl rand -hex 32`.
-- Mặc định mỗi trình duyệt tự nhập khóa Fosta. Chỉ khi chạy cục bộ với HOST là 127.0.0.1, localhost hoặc ::1 mới có thể tùy chọn đặt FOSTA_API_KEY qua biến môi trường. Không thêm khóa vào mã nguồn. Bản cá nhân có giới hạn yêu cầu theo kết nối, chưa có tài khoản thành viên. Nên giữ riêng tư.
+Node.js 24. Chạy `npm ci`, `npm test`, `npm run build` rồi `npm start`. Mở http://127.0.0.1:3000. Chỉ thử khóa cá nhân trên máy riêng, không mở cổng loopback qua đường hầm hoặc proxy.
 
-## Luồng dữ liệu
+Render dùng runtime Node, Build Command `npm ci && npm test && npm run build`, Start Command `npm start`, Health Check Path `/healthz`. Đặt bí mật `XOAN_SESSION_SECRET` ngẫu nhiên từ 32 ký tự. Không đưa khóa, file .env hoặc cookie lên GitHub. Không dùng tiền tố VITE_ cho khóa.
 
-Giao diện gửi yêu cầu cùng nguồn tới /api/xoan. Máy chủ chuyển nội dung và khóa tới https://codex.fosta.app/v1 qua HTTPS. Khóa phiên nằm trong cookie HttpOnly mã hóa, tối đa 12 giờ. Nhấn Ngắt kết nối để xóa cookie. Trình duyệt lưu tối đa 100 cuộc trò chuyện gồm các tệp văn bản đính kèm. Xóa chúng ở Cài đặt nếu cần. Không gửi dữ liệu nhạy cảm.
+Đăng nhập chủ trang dùng trang riêng đã cấp quyền cho chủ của bản gốc. Hai máy chủ dùng chung một bí mật riêng `XOAN_BRIDGE_SECRET` và chỉ trang riêng giữ `XOAN_OWNER_EMAIL`. Trên Render, `XOAN_SIGN_IN_URL` là URL HTTPS của route /api/render trên trang riêng. Chứng thực gắn với trình duyệt và có hiệu lực hai phút. Bản sao trên miền khác phải cấu hình lại hai đầu. Khi thiếu cấu hình, truy cập công khai chỉ dùng được khóa phiên của khách.
 
-Chế độ Nhanh lấy tối đa 12 tin gần nhất trong khoảng 32.000 ký tự, luôn giữ trọn tin mới nhất kèm tệp hợp lệ. Các chế độ khác lấy tối đa 32 tin trong 90.000 ký tự. Mỗi tệp tối đa 32 KB. Việc giới hạn số tin gửi đi không xóa lịch sử trên máy.
+## Thêm khóa một lần trên Render
 
-Ở chế độ tự động, web ưu tiên /responses và thử giao thức còn lại nếu nhận mã 404, 405 hoặc 501. Web ghi nhớ việc chuyển sang /chat/completions cho từng model trong thẻ đang mở tối đa 10 phút. Nếu Fosta trả 400 hoặc 422 và chỉ rõ tham số mức suy luận không hợp lệ, web thử lại một lần sau khi bỏ tham số đó. Web nhận dữ liệu qua SSE và vẫn hỗ trợ trình duyệt đang mở bản cũ dùng NDJSON.
+Trong Environment của dịch vụ, thêm các biến tương ứng bên dưới. Nếu đã có file .env, chỉ nhập những dòng có giá trị. Giữ nguyên các bí mật bảo vệ phiên. Lưu và triển khai. Sau đó mở lại đường dẫn chủ trang. Giữ nhà cung cấp đã chọn nếu khóa còn sẵn. Khi không có lựa chọn riêng, ưu tiên `XOAN_DEFAULT_PROVIDER` (ID ở cột hai), sau đó là khóa đầu tiên hợp lệ theo thứ tự bảng. Cloudflare cần thêm `CLOUDFLARE_ACCOUNT_ID` 32 ký tự hex. Nếu trùng tên, dùng giá trị đầu tiên từ trái sang phải. Mỗi dịch vụ có một khóa đang hoạt động. Thiếu khóa nào thì bỏ qua dòng tương ứng.
 
-/models có thể trả thêm model. Danh mục dự phòng theo [bảng model](https://codex.fosta.app/?lang=vi) và [trạng thái](https://dashboard.fosta.app/status). Tên model không chứng minh tài khoản có quyền dùng.
+| Nhà cung cấp | ID | Tên biến có thể dùng |
+|---|---|---|
+| OpenRouter | openrouter | `OPENROUTER_API_KEY` |
+| Groq | groq | `GROQ_API_KEY` |
+| Google Gemini | gemini | `GEMINI_API_KEY` hoặc `GOOGLE_API_KEY` |
+| Fosta | fosta | `FOSTA_API_KEY` |
+| DeepSeek | deepseek | `DEEPSEEK_API_KEY` |
+| OpenAI | openai | `OPENAI_API_KEY` |
+| Anthropic | anthropic | `ANTHROPIC_API_KEY` |
+| Cerebras | cerebras | `CEREBRAS_API_KEY` |
+| Cohere | cohere | `COHERE_API_KEY` |
+| Cloudflare Workers AI | cloudflare | `CLOUDFLARE_API_KEY` hoặc `CLOUDFLARE_API_TOKEN` |
+| Grok | grok | `GROK_API_KEY` hoặc `XAI_API_KEY` |
+| Mistral AI | mistral | `MISTRAL_API_KEY` |
+| Kimi · Moonshot | kimi | `KIMI_API_KEY` hoặc `MOONSHOT_API_KEY` |
+| Alibaba Cloud · Qwen | qwen | `QWEN_API_KEY` hoặc `DASHSCOPE_API_KEY` |
+| Z.AI · GLM | zai | `ZAI_API_KEY` |
+| MiniMax | minimax | `MINIMAX_API_KEY` |
+| Perplexity | perplexity | `PERPLEXITY_API_KEY` |
+| Ollama Cloud | ollama | `OLLAMA_API_KEY` |
+| Hugging Face | huggingface | `HUGGINGFACE_API_KEY` hoặc `HF_TOKEN` hoặc `HUGGINGFACEHUB_API_TOKEN` |
+| NVIDIA NIM | nvidia | `NVIDIA_API_KEY` |
+| Vercel AI Gateway | vercel | `VERCEL_API_KEY` hoặc `AI_GATEWAY_API_KEY` hoặc `VERCEL_AI_GATEWAY_KEY` |
+| Together AI | together | `TOGETHER_API_KEY` hoặc `TOGETHERAI_API_KEY` |
+| Fireworks AI | fireworks | `FIREWORKS_API_KEY` hoặc `FIREWORKS_AI_API_KEY` |
+| SambaNova | samba | `SAMBA_API_KEY` hoặc `SAMBANOVA_API_KEY` |
+| SiliconFlow | silicon | `SILICON_API_KEY` hoặc `SILICONFLOW_API_KEY` |
+| Novita AI | novita | `NOVITA_API_KEY` |
+| Pollinations | pollinations | `POLLINATIONS_API_KEY` hoặc `POLLINATIONS_SECRET_KEY` |
+| ModelScope | modelscope | `MODELSCOPE_API_KEY` hoặc `MODELSCOPE_API_TOKEN` |
+| Nebius Token Factory | nebius | `NEBIUS_API_KEY` |
+| Scaleway | scaleway | `SCALEWAY_API_KEY` |
 
-Các bài kiểm thử trong api.test.mjs dùng dữ liệu giả lập. Trang không tự chạy code, truy cập GitHub, tìm kiếm Internet hoặc tạo ảnh.
+## 30 đầu nối API
 
+Các ID gợi ý và điều kiện áp dụng được đối chiếu ngày 26/12/2026. Bấm tên để mở trang quản lý, tạo khóa hoặc tài khoản của nhà cung cấp.
+
+| Nhà cung cấp | Mô hình gợi ý | Điểm gửi tin nhắn | Hướng dẫn |
+|---|---|---|---|
+| [OpenRouter](https://openrouter.ai/settings/keys) | `openrouter/free` | `https://openrouter.ai/api/v1/chat/completions` | [Tài liệu](https://openrouter.ai/docs/guides/routing/routers/free-models-router) |
+| [Groq](https://console.groq.com/keys) | `openai/gpt-oss-20b` | `https://api.groq.com/openai/v1/chat/completions` | [Tài liệu](https://console.groq.com/docs/rate-limits) |
+| [Google Gemini](https://aistudio.google.com/apikey) | `gemini-helium` | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | [Tài liệu](https://aistudio.google.com/docs/pricing) |
+| [Fosta](https://dashboard.fosta.app/) | `gpt-6.2-sol` | `https://codex.fosta.app/v1/responses` | [Tài liệu](https://codex.fosta.app/?lang=vi) |
+| [DeepSeek](https://platform.deepseek.com/api_keys) | `deepseek-flash` | `https://api.deepseek.com/chat/completions` | [Tài liệu](https://api-docs.deepseek.com/) |
+| [OpenAI](https://platform.openai.com/api-keys) | `gpt-6.2-sol` | `https://api.openai.com/v1/responses` | [Tài liệu](https://developers.openai.com/api/docs/quickstart) |
+| [Anthropic](https://platform.claude.com/settings/keys) | `claude-sonnet-5-6` | `https://api.anthropic.com/v1/messages` | [Tài liệu](https://platform.claude.com/docs/en/build-with-claude/streaming) |
+| [Cerebras](https://cloud.cerebras.ai/) | `qwen-3.8-27b` | `https://api.cerebras.ai/v1/chat/completions` | [Tài liệu](https://inference-docs.cerebras.ai/models/overview) |
+| [Cohere](https://dashboard.cohere.com/api-keys) | `command-a-plus-05-2026` | `https://api.cohere.ai/compatibility/v1/chat/completions` | [Tài liệu](https://docs.cohere.com/docs/compatibility-api) |
+| [Cloudflare Workers AI](https://dash.cloudflare.com/profile/api-tokens) | `@cf/meta/llama-3.1-8b-instruct-fp8-fast` | `https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions` | [Tài liệu](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/) |
+| [Grok](https://console.grok.com/) | `grok-4.7` | `https://api.grok.com/v1/responses` | [Tài liệu](https://docs.grok.com/developers/quickstart) |
+| [Mistral AI](https://console.mistral.ai/api-keys) | `mistral-small-latest` | `https://api.mistral.ai/openai/v1/chat/completions` | [Tài liệu](https://docs.mistral.ai/inference/conversations/chat-completion) |
+| [Kimi · Moonshot](https://platform.kimi.ai/) | `kimi-k3.1-pro` | `https://api.moonshot.ai/v1/chat/completions` | [Tài liệu](https://www.kimi.com/en/help/kimi-api/api-overview) |
+| [Alibaba Cloud · Qwen](https://modelstudio.console.alibabacloud.com/) | `qwen-plus` | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions` | [Tài liệu](https://www.alibabacloud.com/help/en/model-studio/singapore-regional-access-information) |
+| [Z.AI · GLM](https://z.ai/manage-apikey/apikey-list) | `glm-5.3-flash` | `https://api.z.ai/api/paas/v4/chat/completions` | [Tài liệu](https://docs.z.ai/api-reference/introduction) |
+| [MiniMax](https://platform.minimax.io/user-center/basic-information/interface-key) | `MiniMax-M4` | `https://api.minimax.io/v1/chat/completions` | [Tài liệu](https://platform.minimax.io/docs/guides/text-generation) |
+| [Perplexity](https://console.perplexity.ai/) | `openai/gpt-6.2-sol` | `https://api.perplexity.ai/v1/responses` | [Tài liệu](https://docs.perplexity.ai/docs/agent-api/openai-compatibility) |
+| [Ollama Cloud](https://ollama.com/settings/keys) | `gpt-oss:20b` | `https://ollama.com/api/chat` | [Tài liệu](https://docs.ollama.com/cloud) |
+| [Hugging Face](https://huggingface.co/settings/tokens) | `deepseek-ai/DeepSeek-V4.1-Flash` | `https://router.huggingface.co/v1/chat/completions` | [Tài liệu](https://huggingface.co/docs/inference-providers/en/index) |
+| [NVIDIA NIM](https://build.nvidia.com/explore/discover?modal=api-key) | `nvidia/nemotron-3.5-bolt-e4b` | `https://integrate.api.nvidia.com/v1/chat/completions` | [Tài liệu](https://docs.api.nvidia.com/nim/reference/llm-apis) |
+| [Vercel AI Gateway](https://vercel.com/dashboard/ai-gateway) | `anthropic/claude-sonnet-5` | `https://ai-gateway.vercel.sh/v1/chat/completions` | [Tài liệu](https://vercel.com/docs/ai-gateway/pricing) |
+| [Together AI](https://api.together.ai/settings/api-keys) | `MiniMaxAI/MiniMax-M3.1-Flash` | `https://api.together.ai/v1/chat/completions` | [Tài liệu](https://docs.together.ai/docs/openai-api-compatibility) |
+| [Fireworks AI](https://fireworks.ai/account/api-keys) | `accounts/fireworks/models/glm-5p3-flash` | `https://api.fireworks.ai/inference/v1/chat/completions` | [Tài liệu](https://docs.fireworks.ai/tools-sdks/openai-compatibility) |
+| [SambaNova](https://cloud.sambanova.ai/) | `gpt-oss-120b` | `https://api.sambanova.ai/v1/chat/completions` | [Tài liệu](https://docs.sambanova.ai/docs/api-reference/chat-completions/create-chat-based-completion) |
+| [SiliconFlow](https://cloud.siliconflow.com/me/account/ak) | `Qwen/Qwen3-32B` | `https://api.siliconflow.com/v1/chat/completions` | [Tài liệu](https://docs.siliconflow.com/en/api-reference/chat-completions/chat-completions) |
+| [Novita AI](https://novita.ai/settings/key-management) | `deepseek/deepseek-v4.1-flash-1214` | `https://api.novita.ai/openai/v1/chat/completions` | [Tài liệu](https://docs.novita.ai/api-reference/model-apis-llm-create-chat-completion) |
+| [Pollinations](https://enter.pollinations.ai/) | `openai/gpt-5.4-nano` | `https://gen.pollinations.ai/v1/chat/completions` | [Tài liệu](https://gen.pollinations.ai/docs/tag/text/POST/v1/chat/completions) |
+| [ModelScope](https://www.modelscope.ai/my/myaccesstoken) | `deepseek-ai/DeepSeek-V4.1-Flash-1214` | `https://api-inference.modelscope.ai/v1/chat/completions` | [Tài liệu](https://www.modelscope.ai/docs/model-service/API-Inference/intro) |
+| [Nebius Token Factory](https://tokenfactory.nebius.com/) | `deepseek-ai/DeepSeek-R1-0528` | `https://api.tokenfactory.nebius.com/v1/chat/completions` | [Tài liệu](https://docs.tokenfactory.nebius.com/quickstart) |
+| [Scaleway](https://console.scaleway.com/) | `llama-3.1-8b-instruct` | `https://api.scaleway.ai/v1/chat/completions` | [Tài liệu](https://www.scaleway.com/en/docs/generative-apis/api-cli/using-chat-api/) |
+
+Fosta ưu tiên Responses và hỗ trợ Chat Completions. Với Cloudflare thay `{account}` bằng Account ID của bạn. Anthropic dùng tiêu đề `x-api-key` và `anthropic-version`. Các đầu nối còn lại sử dụng Authorization Bearer. Máy chủ tự thiết lập các thông số này.
+
+Điều kiện hỗ trợ xem tại [OpenRouter](https://openrouter.ai/docs/guides/routing/routers/free-models-router), [Groq](https://console.groq.com/docs/rate-limits), [Gemini](https://aistudio.google.com/docs/pricing), [Cloudflare](https://developers.cloudflare.com/workers-ai/platform/pricing/), [Cerebras](https://inference-docs.cerebras.ai/models/overview), [Cohere](https://docs.cohere.com/docs/rate-limits) và [Vercel](https://vercel.com/docs/ai-gateway/pricing).
