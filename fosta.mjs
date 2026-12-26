@@ -1,3 +1,4 @@
+import {isCouncilModel} from './roster.mjs'
 import {validModel} from './models.mjs'
 import {getProvider,providers,pinned,freeChats,pathFor,secretLike,publicCatalogs} from './providers.mjs'
 const enc=new TextEncoder()
@@ -146,9 +147,10 @@ function content(c){
 function complete(j){
   return content(j?.message?.content)||content(j?.choices?.[0]?.message?.content)||content(j?.output_text)||j?.output?.map(m=>content(m.content)).join('')||content(j?.content)||''
 }
-export async function* decodeStream(up){
+export async function* decodeStream(up,modelSeen){
   if((up.headers.get('content-type')||'').includes('application/json')){
     const data=await limitedJSON(up,3000000)
+    modelSeen?.(data.model)
     const t=complete(data)
     if(data.error||data.type==='error')throw Error('upstream')
     if(t)yield t
@@ -173,6 +175,7 @@ export async function* decodeStream(up){
         let v
         try{v=JSON.parse(line)}catch{throw Error('format')}
         if(v.error||v.type==='error'||v.type==='response.failed'||v.type==='response.incomplete')throw Error('upstream')
+        modelSeen?.(v.model)
         const part=v.choices?.[0]
         let t=content(v.message?.content)||content(part?.delta?.content)||content(part?.delta?.refusal)
         if(v.type==='response.output_text.delta'||v.type==='response.refusal.delta')t=content(v.delta)
@@ -200,9 +203,9 @@ async function rejectedEffort(response){
     return /\breasoning(?:_effort|\.effort)?\b/i.test(detail)&&/unsupported|not supported|unknown|unrecognized|not allowed|invalid.value|does not support|extra_forbidden/i.test(detail)
   }catch{return false}
 }
-async function chat(req,p,provider,auth,probe,system,agent){
+async function chat(req,p,provider,auth,probe,system,agent,council){
   if(pinned(provider.id)&&!provider.models.includes(p.model))return fail('ID mô hình không được phép trên '+provider.name+'.')
-  if(freeChats.includes(provider)&&(!provider.models.includes(p.model)||auth))return fail('Chỉ hỗ trợ mô hình miễn phí có trong danh sách.')
+  if(freeChats.includes(provider)&&(!(council&&provider.id==='kilo'?isCouncilModel(p.model):provider.models.includes(p.model))||auth))return fail('Chỉ hỗ trợ mô hình miễn phí có trong danh sách.')
   if(!freeChats.includes(provider)&&!auth)return fail('Thiếu kết nối.',401)
   if(req.signal?.aborted)return fail('Yêu cầu đã dừng.',408)
   const input=probe?[{role:'user',content:'Reply with just OK.'}]:messages(p.messages)
@@ -243,7 +246,9 @@ async function chat(req,p,provider,auth,probe,system,agent){
         if(provider.id==='deepseek'&&p.style==='fast'&&p.model==='deepseek-flash')body.thinking={type:'disabled'}
       }
     }
-    if(agent&&mode==='chat'&&['kilo','sakarouter','vireonix'].includes(provider.id)){
+    if(council){
+      body.max_tokens=agent==='writer'?4096:agent==='checker'?2400:1650
+    }else if(agent&&mode==='chat'&&['kilo','sakarouter','vireonix'].includes(provider.id)){
       body.max_tokens=agent==='writer'?4096:agent==='checker'?1400:1024
     }
     return requestUpstream(provider,auth,pathFor(mode),ctrl.signal,body)
@@ -260,6 +265,18 @@ async function chat(req,p,provider,auth,probe,system,agent){
     }
   }catch{release();return fail(reason(provider,ctrl.signal.aborted?408:502),502)}
   if(!up.ok||!up.body){
+    // A shared quota or a Retry-After directive always stops the run. Only an
+    // explicit upstream model error may be reassigned to another free model.
+    if(council&&up.status===429&&!up.headers.has('retry-after')&&up.headers.get('x-should-retry')!=='false'){
+      try{
+        const data=await limitedJSON(up,16000)
+        const err=data?.error
+        if(!data?.error_type&&!err?.error_type&&!data?.account_quota&&!err?.account_quota&&Number(err?.code)===429&&/provider returned error|upstream provider/i.test(String(err.message))){
+          release()
+          return fail('Mô hình này đang bận.',503)
+        }
+      }catch{}
+    }
     release();if(!up.bodyUsed)await up.body?.cancel()
     return fail(reason(provider,up.status),up.status>=400?up.status:502)
   }
@@ -270,7 +287,11 @@ async function chat(req,p,provider,auth,probe,system,agent){
       let n=0
       try{
         emit({protocol:mode})
-        for await(const delta of decodeStream(up)){
+        let seen=false
+        const onModel=council?(id)=>{
+          if(!seen&&validModel(id)&&!secretLike(id)){seen=true;emit({served:id})}
+        }:undefined
+        for await(const delta of decodeStream(up,onModel)){
           n+=delta.length
           if(n>140000)throw Error('long')
           if(!probe)emit({delta})
@@ -292,6 +313,7 @@ export async function handle(req,env){
   const id=p.provider===undefined?'fosta':p.provider
   const provider=getProvider(id)
   if(!provider)return fail('Nhà cung cấp không hợp lệ.')
+  if(p.style==='council'&&(provider.id!=='kilo'||p.model!=='kilo-auto/free'||p.action!=='chat'||p.key!=null||p.account))return fail('Hội đồng chỉ nhận yêu cầu công khai qua Kilo miễn phí.')
   const secret=env.XOAN_SESSION_SECRET
   if(p.action==='connections'){
     const server=providers.filter(x=>serverKey(env,x.id)).map(x=>x.id)
@@ -340,12 +362,12 @@ export async function handle(req,env){
   return respond(req,p,provider,auth,env.team)
 }
 async function respond(req,p,provider,auth,team){
-  if(p.action==='chat'&&p.style==='team'){
+  if(p.action==='chat'&&['team','council'].includes(p.style)){
     const input=messages(p.messages)
     if(!input||!validModel(p.model)||secretLike(p.model)||input.some(m=>secretLike(m.content)||(auth&&m.content.includes(auth.key))))return fail('Kiểm tra nội dung và mô hình. Hãy bỏ khóa bí mật trước khi gửi.')
     if(JSON.stringify(input).length>24000)return fail('Nhóm nhận tối đa 24.000 ký tự. Hãy rút gọn hoặc dùng chế độ Nhanh.',413)
     const {teamResponse}=await import('./team.mjs')
-    return teamResponse(req,{...p,messages:input},(internal,items,instruction,agent)=>chat(internal,{...p,style:'fast',messages:items},provider,auth,false,instruction,agent),team)
+    return teamResponse(req,{...p,messages:input},(internal,items,instruction,agent,model)=>chat(internal,{...p,model:model||p.model,style:'fast',messages:items},provider,auth,false,instruction,agent,p.style==='council'),team)
   }
   if(p.action==='chat'&&p.style==='review'){
     if(!messages(p.messages)||!validModel(p.model))return fail('Kiểm tra mô hình và nội dung.')

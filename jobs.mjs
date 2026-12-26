@@ -15,7 +15,7 @@ export function jobs(storage,team,secret,send=handle){
    let size=0,count=0
    for(const [id,j] of [...all].reverse()){
      if(!j.finished)continue
-     size+=j.text.length
+     size+=j.text.length+(j.meeting?JSON.stringify(j.meeting).length:0)
      if(j.expires<now||size>8000000||++count>800)all.delete(id)
    }
  }
@@ -26,10 +26,10 @@ export function jobs(storage,team,secret,send=handle){
    j.finished=true
    j.expires=Date.now()+doneTTL*1000
    clearTimeout(j.deadline)
-   const {id,owner,text,review,protocol,expires}=j
+   const {id,owner,text,review,protocol,meeting,expires}=j
    j.ctrl.abort()
    j.ctrl=undefined
-   if(!j.deleted)void storage.set(id,{id,owner,text,review,protocol,finished:true,expires,error},doneTTL).catch(()=>{})
+   if(!j.deleted)void storage.set(id,{id,owner,text,review,protocol,meeting,finished:true,expires,error},doneTTL).catch(()=>{})
    for(const write of j.listeners)write(error?{error}:{done:true})
    j.listeners.clear()
    trim()
@@ -55,7 +55,7 @@ export function jobs(storage,team,secret,send=handle){
        }
        if(signal.aborted)return off()
        signal.addEventListener('abort',off,{once:true})
-       push({stage:j.stage||'Đang khôi phục câu trả lời',delta:j.text,review:j.review,protocol:j.protocol})
+       push({stage:j.stage||'Đang khôi phục câu trả lời',delta:j.text,review:j.review,protocol:j.protocol,meeting:j.meeting})
        if(j.finished)push(j.error?{error:j.error}:{done:true})
        else j.listeners.add(push)
      },cancel(){off()}
@@ -79,6 +79,7 @@ export function jobs(storage,team,secret,send=handle){
         const ev=JSON.parse(row)
         if(ev.delta)j.text+=ev.delta
         if(ev.stage)j.stage=ev.stage
+        if(ev.meeting)j.meeting=ev.meeting
         if(ev.review)j.review=ev.review
         if(ev.protocol)j.protocol=ev.protocol
         if(ev.error||ev.done){finish(j,ev.error);return}

@@ -1,3 +1,4 @@
+import {CouncilNames} from './meeting'
 import React,{useState,useEffect} from 'react'
 import {Users,Check,Share2,ChevronDown} from 'lucide-react'
 import {roles} from './roles.mjs'
@@ -12,7 +13,7 @@ export async function work(data:object,signal?:AbortSignal){
  }
  return r
 }
-export function TeamPanel({owner,choose,share,busy}:{owner:boolean,choose:()=>void,share:()=>void,busy:boolean}){
+export function TeamPanel({owner,choose,share,busy,council,openCouncil,changeModel}:{council:boolean,openCouncil:()=>void,changeModel:()=>void,owner:boolean,choose:()=>void,share:()=>void,busy:boolean}){
  const [stats,set]=useState<Summary>()
  const [pending,wait]=useState(false),[error,alert]=useState('')
  const get=async(approved?:boolean)=>{
@@ -25,8 +26,13 @@ export function TeamPanel({owner,choose,share,busy}:{owner:boolean,choose:()=>vo
  useEffect(()=>{if(owner)void get()},[owner])
  const p=stats?.pending
  return <div className="team-panel">
-  <p>Bạn trao đổi với Trưởng nhóm. Năm vai trò dùng chung mô hình đã chọn. Mỗi câu cần 5–15 lượt xử lý và có thể dùng thêm hạn mức.</p>
-  <button className="primary" disabled={busy} onClick={choose}><Users size={18}/>Dùng nhóm 5 AI</button>
+  <p>Hai AI làm độc lập, đọc bài của nhau và gửi góp ý. Biên soạn kết hợp hai phần. Kiểm định yêu cầu sửa tối đa hai vòng.</p>
+  <CouncilNames/>
+  <p className="fineprint">Đội hình cho câu hỏi thông thường. Trưởng nhóm đổi vai theo nhiệm vụ. Xem mô hình đã phản hồi trong Phòng họp.</p>
+  <button className="primary" disabled={busy} onClick={openCouncil}><Users size={18}/>{council?'Vào trò chuyện':'Dùng Hội đồng miễn phí'}</button>
+  <p className="fineprint">Kilo có thể lưu tin nhắn. Chỉ gửi nội dung công khai. Tối đa 20 lượt gọi miễn phí cho một câu. Khi đổi dịch vụ, ứng dụng mở hội thoại mới.</p>
+  <button className="entry big" disabled={busy} onClick={choose}><span>Nhóm 5 AI cùng một mô hình<small>Dùng mô hình bạn đã chọn. Có thể tốn phí nếu dùng API riêng.</small></span></button>
+  <button className="entry big" disabled={busy} onClick={changeModel}><span>Chọn mô hình riêng hoặc dự phòng</span></button>
   <button className="subbtn" onClick={share}><Share2 size={16}/>Chia sẻ link chat miễn phí</button>
   <p className="fineprint">Link chỉ mở XOAN AI. Người nhận dùng phiên riêng, không thấy khóa hoặc lịch sử của bạn.</p>
   {owner&&<section className="weekly">

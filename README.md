@@ -1,8 +1,8 @@
 # XOAN AI · By Phương Xoăn
 
-[**Mở nhóm 5 AI**](https://xoan-ai.onrender.com/?team=1) · [Sơ đồ, quy tắc và prompt](TEAM.md)
+[**Mở Hội đồng AI miễn phí**](https://xoan-ai.onrender.com/?council=1) · [Sơ đồ, quy tắc và prompt](TEAM.md)
 
-Bấm biểu tượng chia sẻ để gửi cho bạn bè đường dẫn chat miễn phí. Mỗi người chỉ thấy lịch sử trên thiết bị của mình. Năm vai trò dùng chung mô hình đã chọn. Để rút ngắn thời gian chờ, chạm **Nhóm 5 AI** dưới ô soạn và chọn **Nhanh**. Sau khi máy chủ đã nhận câu hỏi, có thể rời trang và mở lại bằng cùng trình duyệt trong 24 giờ. Chọn **Dừng** nếu muốn hủy. Xem điều kiện khôi phục trong [hướng dẫn nhóm](TEAM.md).
+Bấm biểu tượng chia sẻ để gửi cho bạn bè đường dẫn chat miễn phí. Mỗi người chỉ thấy lịch sử trên thiết bị của mình. Hội đồng gọi nhiều mô hình miễn phí qua Kilo. Chạm **Phòng họp** để xem nội dung phản biện. Chỉ gửi nội dung công khai. Hạn mức được dùng chung. Để hỏi nhanh, chạm **Phản biện** dưới ô soạn và chọn **Nhanh**. Chế độ **Nhóm 5 AI** cũ vẫn dùng một mô hình. Sau khi máy chủ đã nhận câu hỏi, có thể rời trang và mở lại bằng cùng trình duyệt trong 24 giờ. Chọn **Dừng** nếu muốn hủy. Xem điều kiện khôi phục trong [hướng dẫn nhóm](TEAM.md).
 
 [Chat miễn phí](https://xoan-ai.onrender.com/?free=1) bằng Safari. Gõ tin và gửi ngay. Không cần đăng nhập hay cung cấp khóa. Mặc định **Kilo Free** chọn một mô hình miễn phí. Khi có lỗi, nút **Đổi sang…** đưa tin cuối về ô soạn của cuộc trò chuyện mới. Kiểm tra nội dung rồi bấm gửi.
 

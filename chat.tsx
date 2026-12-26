@@ -1,3 +1,4 @@
+import {Meeting,type MeetingData} from './meeting'
 import {work,TeamPanel} from './team-panel'
 import React,{useEffect,useRef,useState} from 'react'
 import Markdown from 'react-markdown'
@@ -13,8 +14,8 @@ import {getProvider,pinned,secretLike,protocolsByMode,providers,kilo,freeChats,i
 import {Providers,Models,Badge} from './choices'
 
 type FileData={name:string,text:string}
-type Message={pending?:string,receipt?:string,role:'user'|'assistant',content:string,model?:string,file?:FileData,star?:boolean,review?:string,error?:string,firstMs?:number}
-type Conversation={id:string,title:string,time:number,provider?:string,items:Message[],sample?:boolean}
+type Message={meeting?:MeetingData,pending?:string,receipt?:string,role:'user'|'assistant',content:string,model?:string,file?:FileData,star?:boolean,review?:string,error?:string,firstMs?:number}
+type Conversation={mode?:string,id:string,title:string,time:number,provider?:string,items:Message[],sample?:boolean}
 type Panel=''|'team'|'providers'|'model'|'style'|'connection'|'search'|'saved'|'ideas'|'settings'|'delete'|'rename'|'menu'|'clear'
 type Session={connected:boolean,source?:'session'|'server'|'free',models:string[],listed?:boolean,deferred?:boolean}
 function savedModel(id:string){
@@ -23,7 +24,7 @@ function savedModel(id:string){
   if((pinned(id)||isFreeChat(id))&&!p.models.includes(value))return p.models[0]
   return validModel(value)&&!secretLike(value)?value:p.models[0]
 }
-const styles=[['team','Nhóm 5 AI','Một Trưởng nhóm, hai vai trò làm song song, một người soạn, một người kiểm tra. Từ 5 đến 15 lượt gọi cùng mô hình. Có thể tốn thêm phí.'],['fast','Nhanh','Dùng tối đa 12 tin gần nhất. Giảm suy luận cho các mô hình có hỗ trợ.'],['normal','Cân bằng','Mức suy luận mặc định, tối đa 32 tin gần nhất.'],['brief','Ngắn gọn','Ưu tiên câu trả lời ngắn'],['detail','Chi tiết','Giải thích từng bước, kèm ví dụ'],['review','Kiểm tra kỹ','Cùng mô hình soạn, tự chấm và sửa tối đa 2 lần. Dùng 2–6 lượt xử lý, có thể chậm và tốn phí hơn.']]
+const styles=[['council','Hội đồng AI','Nhiều mô hình miễn phí qua Kilo cùng giải, phản biện và kiểm tra. Chỉ gửi nội dung công khai.'],['team','Nhóm 5 AI','Một Trưởng nhóm, hai vai trò làm song song, một người soạn, một người kiểm tra. Từ 5 đến 15 lượt gọi cùng mô hình. Có thể tốn thêm phí.'],['fast','Nhanh','Dùng tối đa 12 tin gần nhất. Giảm suy luận cho các mô hình có hỗ trợ.'],['normal','Cân bằng','Mức suy luận mặc định, tối đa 32 tin gần nhất.'],['brief','Ngắn gọn','Ưu tiên câu trả lời ngắn'],['detail','Chi tiết','Giải thích từng bước, kèm ví dụ'],['review','Kiểm tra kỹ','Cùng mô hình soạn, tự chấm và sửa tối đa 2 lần. Dùng 2–6 lượt xử lý, có thể chậm và tốn phí hơn.']]
 const protocols=[['auto','Tự động'],['responses','Responses'],['chat','Chat Completions']]
 const cards=[
   {icon:CodeXml,name:'Viết code',color:'#2459ff',starter:'Viết giúp mình ',ex:'Viết hàm JavaScript kiểm tra địa chỉ email và minh họa bằng 3 ví dụ.'},
@@ -44,7 +45,7 @@ const api=async(data:{action:string,[key:string]:unknown},signal?:AbortSignal)=>
   if(!r.ok){const j:any=await r.json().catch(()=>null);throw Object.assign(Error(j?.error||'Yêu cầu thất bại. Hãy thử lại.'),{status:r.status})}
   return r
 }
-async function receive(r:Response,onText:(s:string)=>void,onProtocol?:(p:string)=>void,onStage?:(s:string)=>void,onReview?:(s:string)=>void){
+async function receive(r:Response,onText:(s:string)=>void,onProtocol?:(p:string)=>void,onStage?:(s:string)=>void,onReview?:(s:string)=>void,onMeeting?:(s:MeetingData)=>void){
   if(!r.body)throw Error('Máy chủ chưa gửi phản hồi.')
   const reader=r.body.getReader(),d=new TextDecoder()
   let rest='',whole='',done=false
@@ -58,6 +59,7 @@ async function receive(r:Response,onText:(s:string)=>void,onProtocol?:(p:string)
       const line=row.trim()
       if(!line||line.startsWith(':'))continue
       const ev=JSON.parse(line.startsWith('data:')?line.slice(5):line)
+      if(ev.meeting)onMeeting?.(ev.meeting)
       if(ev.stage)onStage?.(ev.stage)
       if(ev.review)onReview?.(ev.review)
       if(ev.protocol)onProtocol?.(ev.protocol)
@@ -82,7 +84,7 @@ function CodeBox({children}:any){
   return <div className="codebox"><div>{lang==='javascript'?'JavaScript':lang}<CopyButton text={text}/></div><pre><code>{tokens.map((t,i)=>i%2?<span key={i} className={/^(?:\/\/|#)/.test(t)?'gray':/^['"]/.test(t)?'green':/^\d/.test(t)?'orange':tokens[i+1]?.startsWith('(')?'cyan':'purple'}>{t}</span>:t)}</code></pre></div>
 }
 const mdWidgets={pre:CodeBox,img:({alt}:any)=><span>{alt||'Hình ảnh'}</span>,a:({href,children}:any)=>/^https?:\/\//i.test(href||'')?<a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>:<span>{children}</span>,table:({children}:any)=><div className="tablebox"><table>{children}</table></div>}
-const titles:Record<string,string>={team:'Nhóm 5 AI',model:'Chọn mô hình',style:'Cách trả lời',providers:'Chọn API',connection:'Kết nối API',search:'Tìm cuộc trò chuyện',saved:'Tin nhắn đã lưu',ideas:'Thư viện câu hỏi',settings:'Cài đặt',clear:'Xóa toàn bộ lịch sử?',delete:'Xóa cuộc trò chuyện?',rename:'Đổi tên',menu:'Cuộc trò chuyện'}
+const titles:Record<string,string>={team:'Đội AI của bạn',model:'Chọn mô hình',style:'Cách trả lời',providers:'Chọn API',connection:'Kết nối API',search:'Tìm cuộc trò chuyện',saved:'Tin nhắn đã lưu',ideas:'Thư viện câu hỏi',settings:'Cài đặt',clear:'Xóa toàn bộ lịch sử?',delete:'Xóa cuộc trò chuyện?',rename:'Đổi tên',menu:'Cuộc trò chuyện'}
 const openSession=(id:string):Session=>({connected:true,source:'free',models:getProvider(id)!.models})
 const emptySession:Session={connected:false,models:[]}
 const RichText=React.memo(function RichText({text,live}:{text:string,live:boolean}){
@@ -118,8 +120,9 @@ export default function Chat(){
   const [provider,setProvider]=useState('kilo'),[linked,setLinked]=useState<string[]>([])
   const prov=getProvider(provider)!
   const free=isFreeChat(provider)
-  const [model,setModel]=useState('kilo-auto/free'),[style,setStyle]=useState('team'),[protocol,setProtocol]=useState('auto')
-  const modelLabel=provider==='vireonix'?'Vireonix Free':label(model)
+  const [model,setModel]=useState('kilo-auto/free'),[style,setStyle]=useState('council'),[protocol,setProtocol]=useState('auto')
+  const council=provider==='kilo'&&style==='council'
+  const modelLabel=council?'Hội đồng AI':provider==='vireonix'?'Vireonix Free':label(model)
   const backup=freeChats[(freeChats.indexOf(prov)+1)%freeChats.length]
   const [theme,setTheme]=useState('light'),[busy,setBusy]=useState(false),[waiting,setWait]=useState(false),[loading,setLoading]=useState(true)
   const [upstreamReady,setUpstreamReady]=useState(false)
@@ -152,6 +155,7 @@ export default function Chat(){
   }
   function chooseProvider(next:string,fromHistory=false){
     if(!getProvider(next))return
+    if(next!=='kilo'&&style==='council')setStyle('team')
     init(true)
     if(!fromHistory){
       save('chosenByUser',true)
@@ -184,7 +188,12 @@ export default function Chat(){
   function show(next:Panel){setLeft(false);setAlert('');setReveal(false);setQuery('');setPanel(next)}
   function jump(id:string){
     const t=threads.find(x=>x.id===id)
-    if(t)chooseProvider(t.provider||'fosta',true)
+    if(t){
+      chooseProvider(t.provider||'fosta',true)
+      if(t.provider==='kilo'&&t.mode==='council')setStyle('council')
+      else if(t.mode&&t.mode!=='council')setStyle(t.mode)
+      else if(style==='council')setStyle('team')
+    }
     if(active!==id){run.current?.abort('leave');run.current=null;setBusy(false);setDraft('');setFile(undefined);setActive(id)}
     setLeft(false);show('');stick.current=true
     requestAnimationFrame(()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight})
@@ -234,7 +243,7 @@ export default function Chat(){
     const params=new URLSearchParams(location.search)
     const linkedProvider=params.get('connected')
     const direct=params.get('provider')
-    const shared=params.get('team')==='1'
+    const shared=params.get('team')==='1'||params.get('council')==='1'
     const requested=shared?'1':params.get('free')
     const forceFree=requested==='1'||isFreeChat(requested)
     if(forceFree){save('preferFree',true);window.history.replaceState(null,'','/')}
@@ -247,7 +256,7 @@ export default function Chat(){
     const old=read('provider','')
     const wasFree=isFreeChat(old)
     setTheme(read('theme','light'));setProtocol(read('protocol','auto'))
-    const previousStyle=shared?'team':read('mode5','team')
+    const previousStyle=read('mode5','')
     const last:Conversation|undefined=Array.isArray(saved)?saved.find(t=>t?.id===read('last','')):undefined
     const restore=(id:string)=>{
       if(!direct&&last&&(!forceFree||!!last.items.at(-1)?.pending)&&(last.provider||'fosta')===id)setActive(last.id)
@@ -255,7 +264,11 @@ export default function Chat(){
     const pickFree=()=>{
       const activeFree=forceFree?(getProvider(requested)?.id||kilo.id):wasFree?old:kilo.id
       setProvider(activeFree);setModel(forceFree?getProvider(activeFree)!.models[0]:savedModel(activeFree))
-      restore(activeFree);setStyle(shared?'team':forceFree?'fast':previousStyle)
+      restore(activeFree)
+      const restored=last?.provider===activeFree&&last?.mode&&(!forceFree||last.items.at(-1)?.pending)?last.mode:''
+      const preferred=restored||previousStyle
+      setStyle(shared?'council':forceFree?'fast':activeFree==='kilo'?preferred||'council':preferred&&preferred!=='council'?preferred:'team')
+      if(shared)save('mode5','council')
       setSession(openSession(activeFree));setWait(false);setLoading(false);init(true)
     }
     const version=++catalogVersion.current
@@ -276,7 +289,7 @@ export default function Chat(){
       if(!newLogin&&(!j.active.length||(!ownerLogin&&read('preferFree',false))||linkedProvider==='failed')){pickFree();return}
       const preferred=j.preferred&&getProvider(j.preferred)?j.preferred:j.active[0]
       const next=ownerLogin&&j.server.length?preferred:newLogin?'openrouter':j.server.length?(j.server.includes(old)&&read('chosenByUser',false)?old:preferred):j.active.includes(old)?old:preferred
-      setProvider(next);setModel(newLogin?'openrouter/free':savedModel(next));setStyle(newLogin?'fast':previousStyle);restore(next);init(true)
+      setProvider(next);setModel(newLogin?'openrouter/free':savedModel(next));setStyle(newLogin?'fast':previousStyle&&previousStyle!=='council'?previousStyle:'team');restore(next);init(true)
       if(ownerLogin&&j.server.length){save('preferFree',false);save('chosenByUser',true);notify('Đã chọn '+getProvider(next)!.name+' trên Render.')}
       if(newLogin){save('preferFree',false);notify('Đã kết nối OpenRouter · Mô hình miễn phí')}
       void configure('session',undefined,next)
@@ -325,7 +338,7 @@ export default function Chat(){
   const jobId=useRef(''),transport=useRef<AbortController|null>(null)
   const lastTicket=current?.items.at(-1)?.pending
   const share=async()=>{
-    const url=location.origin+'/?team=1'
+    const url=location.origin+'/?council=1'
     if(navigator.share)try{await navigator.share({title:'XOAN AI · Nhóm 5 AI',url});return}catch(e:any){if(e.name==='AbortError')return}
     if(await copy(url))notify('Đã sao chép link chat miễn phí.')
     else window.prompt('Chép link XOAN AI',url)
@@ -347,13 +360,13 @@ export default function Chat(){
     run.current=ctrl;jobId.current=ticket;setBusy(true);setUpstreamReady(false)
     setStage(payload?'Đang gửi câu hỏi':'Đang nối lại câu trả lời');stick.current=true
     const started=performance.now()
-    let received='',reviewInfo:string|undefined,firstMs:number|undefined,timer:ReturnType<typeof setTimeout>|undefined
+    let meeting=c.items.at(-1)?.meeting,received='',reviewInfo:string|undefined,firstMs:number|undefined,timer:ReturnType<typeof setTimeout>|undefined
     function paint(final=false,error?:string){
       if(timer!==undefined){clearTimeout(timer);timer=undefined}
       const text=received,latency=firstMs
       setThreads(ts=>ts.map(t=>{
         if(t.id!==c.id||t.items.at(-1)?.pending!==ticket)return t
-        const last={...t.items.at(-1)!,content:text,error,review:reviewInfo,firstMs:latency,pending:final?undefined:ticket,receipt:final?ticket:undefined}
+        const last={...t.items.at(-1)!,meeting,content:text,error,review:reviewInfo,firstMs:latency,pending:final?undefined:ticket,receipt:final?ticket:undefined}
         return {...t,items:[...t.items.slice(0,-1),last]}
       }))
     }
@@ -381,7 +394,7 @@ export default function Chat(){
             received=s
             if(firstMs===undefined&&s.trim()){firstMs=Math.round(performance.now()-started);paint()}
             else if(timer===undefined)timer=setTimeout(()=>paint(),s.length>3000?100:52)
-          },rememberRoute,status=>{if(run.current===ctrl)setStage(status)},value=>{reviewInfo=value})
+          },rememberRoute,status=>{if(run.current===ctrl)setStage(status)},value=>{reviewInfo=value},m=>{meeting=m;if(run.current===ctrl)paint()})
           paint(true,received.trim()?undefined:'Chưa nhận được văn bản. Hãy thử lại.')
           if(run.current===ctrl)setPassed(ids=>ids.includes(model)?ids:[...ids,model])
           return
@@ -420,18 +433,18 @@ export default function Chat(){
     if(history.at(-1)?.role!=='user')return
     const id=current&&!current.sample?current.id:uuid()
     const ticket=(uuid()+uuid()).replaceAll('-','')
-    const messages=normalize(history,style==='fast'||style==='team')
-    if(style==='team'){
+    const messages=normalize(history,style==='fast'||style==='team'||council)
+    if(style==='team'||council){
       while(messages.length>1&&JSON.stringify(messages).length>24000){messages.shift();while(messages[0]?.role==='assistant')messages.shift()}
       if(JSON.stringify(messages).length>24000){notify('Tin quá dài cho nhóm. Rút gọn hoặc chọn Nhanh.');return}
     }
-    const c:Conversation={id,provider,title:current&&!current.sample?current.title:(msg.content||file?.name||'Trò chuyện mới').slice(0,70),time:Date.now(),items:[...history,{role:'assistant',content:'',model,pending:ticket}]}
+    const c:Conversation={id,provider,mode:style,title:current&&!current.sample?current.title:(msg.content||file?.name||'Trò chuyện mới').slice(0,70),time:Date.now(),items:[...history,{role:'assistant',content:'',model,pending:ticket}]}
     const rows=[c,...threads.filter(t=>t.id!==id)].slice(0,100)
     save('last',id)
     if(!save('threads',rows))notify('Bộ nhớ trình duyệt đầy. Chưa thể khôi phục khi đóng trang.')
     setActive(id);setThreads(rows)
     if(!retry){setDraft('');setFile(undefined)}
-    await follow(c,ticket,{provider,model,protocol,style,preferChat:preferChat(),messages})
+    await follow(c,ticket,{provider,model:council?'kilo-auto/free':model,protocol,style:style==='council'&&!council?'team':style,preferChat:preferChat(),messages})
   }
 
   async function attach(f?:File){
@@ -439,7 +452,16 @@ export default function Chat(){
     if(f.size>32000||!/\.(txt|md|css|json|py|html|js|mjs|csv|ts|tsx|jsx|yaml|yml)$/i.test(f.name)){notify('Chọn tệp văn bản hoặc mã nguồn tối đa 32 KB.');return}
     try{const text=await f.text();if(!text.trim()||text.includes('\0'))throw Error();setFile({name:f.name,text});input.current?.focus()}catch{notify('Không đọc được tệp. Hãy chọn tệp văn bản UTF-8.')}
   }
-  const select=(id:string)=>{setModel(id);show(session.connected?'':'connection')}
+  function openCouncil(){
+    if(busy||waiting)return
+    if(provider!=='kilo'){
+      chooseProvider('kilo')
+      setActive('');setDraft('');setFile(undefined)
+    }
+    setStyle('council');save('mode5','council');save('preferFree',true)
+    show('')
+  }
+  const select=(id:string)=>{if(council){setStyle('fast');save('mode5','fast')}setModel(id);show(session.connected?'':'connection')}
   const chatRow=(t:Conversation)=><div className={'chatrow '+(active===t.id?'active':'')} key={t.id}><button onClick={()=>jump(t.id)}>{t.items.at(-1)?.pending?<LoaderCircle className="spin" size={17}/>:<MessageSquare size={17}/>}<span>{t.title}</span></button><button aria-label={'Tùy chọn '+t.title} onClick={()=>{target(t.id);setNewName(t.title);show('menu')}}><Ellipsis size={18}/></button></div>
   const connectLabel=free?'Miễn phí · Không cần khóa':session.connected?(passed.includes(model)?'Đã phản hồi':session.source==='server'?'Đã cấu hình trên Render':'Đã lưu khóa'):'Kết nối API'
   const accountInput=useRef<HTMLInputElement>(null)
@@ -452,7 +474,7 @@ export default function Chat(){
         <button onClick={()=>show('search')}><Search/>Tìm kiếm<kbd>⌘ K</kbd></button>
         <button onClick={()=>show('saved')}><Bookmark/>Đã lưu{favorites.length>0&&<small>{favorites.length}</small>}</button>
         <button onClick={()=>show('ideas')}><BookOpen/>Thư viện câu hỏi</button>
-        <button onClick={()=>show('team')}><Users/>Nhóm 5 AI</button>
+        <button onClick={()=>show('team')}><Users/>Hội đồng AI</button>
       </nav>
       <div className="history"><h3>Gần đây</h3>{threads.length?threads.map(chatRow):<div className="emptyHist">Chưa có cuộc trò chuyện nào.</div>}</div>
       <div className="sidefoot">
@@ -464,7 +486,7 @@ export default function Chat(){
       <header className="top">
         <button className="plain mobile" aria-label="Mở thanh bên" onClick={()=>setLeft(true)}><Menu size={25}/></button>
         {fold&&<button className="plain desk" aria-label="Mở thanh bên" onClick={()=>setFold(false)}><PanelLeft size={20}/></button>}
-        <button className="model" disabled={busy||waiting||loading} onClick={()=>show('model')}><span>{modelLabel}</span><ChevronDown size={17} strokeWidth={2.4}/></button>
+        <button className="model" disabled={busy||waiting||loading} onClick={()=>show(council?'team':'model')}><span>{modelLabel}</span><ChevronDown size={17} strokeWidth={2.4}/></button>
         <div className="right">
           <button aria-label="Đổi giao diện" className="plain desk" onClick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='dark'?<Sun size={20}/>:<Moon size={19}/>}</button>
           <button className="plain" aria-label="Chia sẻ XOAN AI" title="Chia sẻ XOAN AI" onClick={share}><Share2 size={20}/></button>
@@ -475,7 +497,8 @@ export default function Chat(){
       {!current?<div className="intro">
         <div className="heroIcon"><Logo/></div>
         <h1>{access.owner?<>Chào <span>Phương!</span></>:<>Chào <span>bạn!</span></>}</h1>
-        <p>{style==='team'?'Một câu hỏi, năm vai trò cùng xử lý.':free?'Nhắn ngay, không cần đăng nhập.':'Hôm nay mình giúp gì cho bạn?'}</p>
+        <p>{council?'Nhiều góc nhìn, một câu trả lời.':style==='team'?'Một câu hỏi, năm vai trò cùng xử lý.':free?'Nhắn ngay, không cần đăng nhập.':'Hôm nay mình giúp gì cho bạn?'}</p>
+        {council&&<button className="teamBadge councilBadge" onClick={()=>show('team')}><span className="councilDots" aria-hidden><i/><i/><i/><i/><i/></span>5 vai trò cùng phản biện<ChevronRight size={14}/></button>}
         {style==='team'&&<button className="teamBadge" onClick={()=>show('team')}><Users size={16}/>Nhóm 5 AI<ChevronRight size={14}/></button>}
         <div className="cards">{cards.map(({icon:I,name,color,starter})=><button key={name} onClick={()=>seed(starter)}><I color={color} strokeWidth={1.9}/>{name}</button>)}</div>
       </div>:<div className="conversation" ref={scroll} onScroll={e=>{const el=e.currentTarget;stick.current=el.scrollHeight-el.scrollTop-el.clientHeight<110}}>
@@ -484,6 +507,7 @@ export default function Chat(){
         {current.items.map((m,i)=>m.role==='user'?<div key={i} className="outgoing"><div>{m.file&&<small><FileText size={16}/>{m.file.name}</small>}{m.content}</div></div>:
           <article key={i}>
             <div className="assistant"><Logo/>XOAN AI{m.model&&m.model!==model&&<small>{label(m.model)}</small>}</div>
+            {m.meeting&&<Meeting data={m.meeting} live={busy&&i===current.items.length-1}/>}
             {m.content?<RichText text={m.content} live={busy&&i===current.items.length-1}/>:!m.error&&busy&&i===current.items.length-1?<PendingReply ready={upstreamReady} name={prov.name} status={stage}/>:null}
             {m.review&&(m.review.includes('\n')?<details className="reviewNote" open={m.review.includes('Cần bạn')}><summary>{m.review.split('\n')[0]}</summary>{m.review.split('\n').slice(1).join('\n')}</details>:<p className="reviewNote">{m.review}</p>)}
             {m.error&&<div className="error"><CircleAlert size={18}/>{m.error}</div>}
@@ -491,7 +515,7 @@ export default function Chat(){
               {m.content&&<CopyButton text={m.content}/>}
               {m.content&&<button className="plain" aria-label={m.star?'Bỏ lưu':'Lưu câu trả lời'} onClick={()=>{if(current.sample){const id=uuid();setThreads(ts=>[{...example,provider,time:Date.now(),sample:false,id,items:example.items.map(x=>({...x,star:x.role==='assistant'}))},...ts]);setActive(id)}else toggleSave(i)}}><Bookmark size={18} fill={m.star?'currentColor':'none'}/></button>}
               {i===current.items.length-1&&!busy&&<button className="plain" aria-label="Tạo lại" onClick={()=>ask(true)}><RefreshCw size={17}/>{m.error&&'Thử lại'}</button>}
-              {m.error&&style==='team'&&!busy&&i===current.items.length-1&&<button onClick={()=>{setStyle('fast');save('mode5','fast');notify('Đã chọn Nhanh. Bấm Thử lại để gửi.')}}>Chọn Nhanh</button>}
+              {m.error&&(style==='team'||council)&&!busy&&i===current.items.length-1&&<button onClick={()=>{setStyle('fast');save('mode5','fast');notify('Đã chọn Nhanh. Bấm Thử lại để gửi.')}}>Chọn Nhanh</button>}
               {m.error&&free&&!busy&&i===current.items.length-1&&<button onClick={switchFree}>Đổi sang {backup.name}</button>}
               {m.error&&!free&&<button onClick={()=>show('connection')}>Kiểm tra kết nối</button>}
               {!m.error&&m.firstMs!=null&&<small className="timing">Chữ đầu sau {(m.firstMs/1000).toFixed(1).replace('.',',')} s</small>}
@@ -507,7 +531,7 @@ export default function Chat(){
             {!free&&<><input type="file" hidden ref={pick} accept=".txt,.md,.css,.json,.py,.html,.js,.mjs,.csv,.ts,.tsx,.jsx,.yaml,.yml" onChange={e=>{void attach(e.currentTarget.files?.[0]);e.currentTarget.value=''}}/>
             <button title="Đính kèm tệp văn bản, tối đa 32 KB" aria-label="Đính kèm tệp" className="plain" onClick={()=>pick.current?.click()}><Paperclip size={21}/></button>
             <span className="divider"/></>}
-            <button disabled={busy} className="preset" onClick={()=>show('style')}>{style==='team'?<Users size={18} className="fast-icon"/>:style==='fast'?<Zap size={18} className="fast-icon"/>:<SlidersHorizontal size={19}/>}{labelStyle}<ChevronDown size={15}/></button>
+            <button disabled={busy} className="preset" onClick={()=>show('style')}>{(style==='team'||council)?<Users size={18} className="fast-icon"/>:style==='fast'?<Zap size={18} className="fast-icon"/>:<SlidersHorizontal size={19}/>}{council?'Phản biện':labelStyle}<ChevronDown size={15}/></button>
             {busy?<button className="send" onClick={stop} aria-label="Dừng trả lời"><Square size={16} fill="currentColor"/></button>:
             <button className="send" aria-label="Gửi tin nhắn" disabled={loading||waiting} onClick={()=>{if(!draft.trim()&&!file){if(!session.connected)show('providers');else input.current?.focus()}else void ask()}}><Send size={21}/></button>}
           </div>
@@ -548,8 +572,8 @@ export default function Chat(){
           {panel==='connection'&&provider==='openrouter'&&liveApp&&!linked.includes('openrouter')&&<div className="gate"><a href="/openrouter/start" target="_top" className="unlock">Dùng OpenRouter</a><small>Chỉ kết nối nếu muốn dùng tài khoản OpenRouter. Hãy kiểm tra hạn mức trước khi cấp quyền.</small></div>}
           {panel==='providers'&&<Providers selected={provider} active={linked} pick={chooseProvider} blocked={busy||waiting} hasThread={!!current}/>}
           {panel==='model'&&!free&&<Models p={prov} model={model} connected={session.connected} passed={passed} received={session.models} onMore={loadModels} choose={select} openKeys={()=>show('connection')} openList={()=>show('providers')}/>}
-          {panel==='style'&&styles.map(([k,v,d])=><button key={k} className={'entry big '+(k===style?'chosen':'')} onClick={()=>{save('mode5',k);setStyle(k);show('')}}><span>{v}<small>{free&&k==='review'?'Tự chấm và sửa tối đa 2 lần. Tốn 2–6 lượt miễn phí.':d}</small></span>{k===style&&<Check size={19}/>}</button>)}
-          {panel==='team'&&<TeamPanel busy={busy} owner={access.owner} choose={()=>{save('mode5','team');setStyle('team');show('')}} share={share}/>}
+          {panel==='style'&&styles.map(([k,v,d])=><button key={k} className={'entry big '+(k===style?'chosen':'')} onClick={()=>{if(k==='council'){openCouncil();return}save('mode5',k);setStyle(k);show('')}}><span>{v}<small>{k==='council'&&provider!=='kilo'?'Mở chat miễn phí mới qua Kilo. Không chuyển tin nhắn hoặc khóa hiện tại.':free&&k==='review'?'Tự chấm và sửa tối đa 2 lần. Tốn 2–6 lượt miễn phí.':d}</small></span>{k===style&&<Check size={19}/>}</button>)}
+          {panel==='team'&&<TeamPanel busy={busy||waiting} council={council} openCouncil={openCouncil} changeModel={()=>show('model')} owner={access.owner} choose={()=>{save('mode5','team');setStyle('team');show('')}} share={share}/>}
           {panel==='ideas'&&<><button className="entry big" onClick={()=>jump('sample')}><MessagesSquare/><span>Xem hội thoại mẫu<small>Phản hồi có mã JavaScript · Không dùng token</small></span><ChevronRight size={17}/></button>{cards.map(({name,ex,icon:I,color})=><button className="entry big" key={name} onClick={()=>seed(ex)}><I color={color}/><span>{name}<small>{ex}</small></span></button>)}</>}
           {panel==='search'&&<div className="results">{threads.filter(t=>match(t.title+' '+t.items.map(m=>m.content).join(' '),query)).map(chatRow)}<p className="none">Không có cuộc trò chuyện phù hợp.</p></div>}
           {panel==='saved'&&<div className="results">{favorites.filter(x=>match(x.msg.content,query)).map(({thread,msg},i)=><button className="entry big" key={i} onClick={()=>jump(thread.id)}><Bookmark size={17}/><span>{thread.title}<small>{msg.content.slice(0,120)}</small></span></button>)}<p className="none">Chưa có tin nhắn phù hợp. Bấm biểu tượng đánh dấu dưới câu trả lời để lưu.</p></div>}
@@ -585,7 +609,7 @@ export default function Chat(){
             <h3>Giao thức API</h3>
             {provider==='fosta'?<>{protocols.map(([k,v])=><button className="entry" key={k} onClick={()=>setProtocol(k)}><span>{v}</span>{protocol===k&&<Check className="tick" size={20}/>}</button>)}
             <p>Tự động ưu tiên Responses và chỉ đổi sang Chat Completions khi đường dẫn không được hỗ trợ.</p></>:<p>{protocolsByMode[prov.mode as keyof typeof protocolsByMode]} · {prov.name}</p>}
-            <h3>Dữ liệu</h3><p>Lưu tối đa 100 cuộc trò chuyện trên trình duyệt này. Chế độ Nhanh gửi tối đa 12 tin nhắn gần nhất. Nhóm 5 AI đọc tối đa 12 tin gần nhất, giới hạn 24.000 ký tự. Các chế độ khác gửi tối đa 32 tin. Khi rời trang, máy chủ tiếp tục xử lý và giữ tạm kết quả đã mã hóa tối đa 24 giờ. Dùng cùng trình duyệt để mở lại.</p>
+            <h3>Dữ liệu</h3><p>Lưu tối đa 100 cuộc trò chuyện trên trình duyệt này. Chế độ Nhanh gửi tối đa 12 tin nhắn gần nhất. Hội đồng và Nhóm 5 AI đọc tối đa 12 tin gần nhất, giới hạn 24.000 ký tự. Các chế độ khác gửi tối đa 32 tin. Khi rời trang, máy chủ tiếp tục xử lý và giữ tạm kết quả đã mã hóa tối đa 24 giờ. Dùng cùng trình duyệt để mở lại.</p>
             <button disabled={!threads.length||busy} className="entry red" onClick={()=>show('clear')}><Trash2 size={18}/>Xóa lịch sử</button><p className="credit">XOAN AI · By Phương Xoăn</p>
           </>}
           {panel==='menu'&&<><p>{selected?.title}</p><button className="entry" onClick={()=>show('rename')}><Pencil size={18}/>Đổi tên</button><button disabled={busy&&focusId===active} className="entry red" onClick={()=>show('delete')}><Trash2 size={18}/>Xóa cuộc trò chuyện</button></>}

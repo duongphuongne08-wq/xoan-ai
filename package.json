@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "vite build && node copy-assets.mjs",
-    "test": "node --test api.test.mjs multi.test.mjs engine.test.mjs team.test.mjs",
+    "test": "node --test api.test.mjs multi.test.mjs engine.test.mjs team.test.mjs council.test.mjs",
     "start": "node server.mjs"
   },
   "dependencies": {

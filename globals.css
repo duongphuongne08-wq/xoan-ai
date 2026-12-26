@@ -331,3 +331,40 @@ dialog[open] .sheet{animation:appear .2s ease-out}
 @media(max-height:740px){.intro .teamBadge+.cards{margin-top:15px}.intro .teamBadge{margin-top:10px}.heroIcon{max-height:108px;max-width:108px}}
 @media(max-width:440px){.top{gap:3px}.top .model{min-width:0;flex:0 1 auto;max-width:calc(100vw - 166px);padding-inline:5px}.right{gap:1px}.top .mobile{flex:none}}
 @media(max-height:570px){.intro .teamBadge{display:none}}
+
+/* Council summaries stay inside the regular transcript, including on narrow phones. */
+.councilDots{display:inline-flex;padding-left:4px}
+.councilDots i{width:12px;height:12px;background:#3565ec;border-radius:50%;margin-left:-4px;border:1px solid var(--pale)}
+.councilDots i:nth-child(2){background:#08a394}
+.councilDots i:nth-child(3){background:#9460dc}
+.councilDots i:nth-child(4){background:#e29a2a}
+.councilDots i:nth-child(5){background:#267eb2}
+.councilNames{background:var(--bg);border:1px solid var(--line);padding:7px 13px;border-radius:18px}
+.councilNames>div{display:flex;align-items:center;gap:12px;padding:10px 0}
+.councilNames>div+div{border-top:1px solid var(--line)}
+.councilNames>div>span:nth-child(2){display:flex;gap:4px 8px;align-items:center;justify-content:space-between;flex:1;flex-wrap:wrap}
+.councilNames b,.rowNote b{font-size:.85rem;font-weight:740}
+.councilNames small,.rowNote small,.meetingFoot,.agentWait,.latest{font-size:.76rem;color:var(--secondary);overflow-wrap:anywhere}
+.tile{display:inline-grid;place-items:center;height:29px;width:29px;flex:none;border-radius:10px;background:#e5edff;color:#2458d7}
+.tile1{color:#007667;background:#dff6f1}
+.tile2{color:#6636ac;background:#f1e9fe}
+.tile3{color:#965400;background:#fff0d5}
+.tile4{color:#036592;background:#ddf3fc}
+.meeting{margin:0 0 14px;max-width:min(100%,540px);background:var(--bg);border:1px solid var(--line);border-radius:17px;overflow:hidden}
+.meetingHead{width:100%;text-align:left;padding:12px 14px;font-size:.86rem;font-weight:700;min-height:45px;justify-content:flex-start}
+.meetingHead svg:first-child{color:var(--blue)}
+.meetingHead span{margin-right:auto}
+.expanded .meetingHead svg:last-child{transform:rotate(180deg)}
+.meetingInside{padding:0 14px 14px;max-height:min(42vh,460px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.phaseRow{display:flex;gap:6px;margin:0 14px 12px}
+.phaseRow>span{background:var(--line);height:4px;border-radius:10px;flex:1}
+.phaseRow>span.doing{background:#8ea8ff}
+.phaseRow>span.ready{background:var(--blue)}
+.latest{padding:0 14px 10px}
+.rowNote{padding:12px 0;display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line)}
+.rowNote>div{min-width:0;overflow-wrap:anywhere}
+.rowNote small{margin-left:7px}
+.rowNote strong{display:block;font-size:.8rem;color:var(--blue);margin-top:2px}
+.rowNote p{font-size:.86rem;margin:4px 0 0;line-height:1.55;white-space:normal}
+.meetingFoot,.agentWait{display:flex;align-items:center;gap:7px;padding-top:5px}
+@media(max-width:370px){.meetingHead{font-size:.8rem;gap:7px}.rowNote small{display:block;margin-left:0}}
