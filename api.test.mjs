@@ -43,7 +43,7 @@ test('secret is not returned, scope enforced, fallback works without resending d
  assert.equal((await act({...m,messages:[{role:'system',content:'x'}]},c)).status,400)
  assert.equal((await act({...m,model:'url?key=x'},c)).status,400)
  result=(url,opts)=>{
-   if(url.endsWith('responses'))return new Response('no',{status:404})
+   if(url.endsWith('responses'))return Response.json({error:{code:'endpoint_not_found'}},{status:404})
    assert.equal(JSON.parse(opts.body).messages.at(-1).content,'Xin chào')
    return mock(['data: {"choices":[{"delta":{"content":"chào"}}]}\n\ndata: [DONE]\n'])
  }

@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 import {Check,ChevronRight,KeyRound,Search,RefreshCw,LoaderCircle,X,Plug} from 'lucide-react'
-import {providers,pinned,tiers,publicCatalogs,secretLike} from './providers.mjs'
+import {providers,freeChats,pinned,tiers,publicCatalogs,secretLike} from './providers.mjs'
 import {backup} from './snapshot.mjs'
 import {label,freeRoute,validModel} from './models.mjs'
 
@@ -18,7 +18,7 @@ function Filter({q,update,placeholder}:{q:string,update:(q:string)=>void,placeho
 }
 export function Providers({selected,active,pick,blocked,hasThread}:{selected:string,active:string[],pick:(id:string)=>void,blocked:boolean,hasThread:boolean}){
  const [q,setQ]=useState(''),[filter,setFilter]=useState('all')
- const ids=providers.filter(p=>matches(names(p),q)&&(filter==='all'||(filter==='linked'?active.includes(p.id):p.tier===filter)))
+ const ids=[...providers].sort((a,b)=>Number(b.id==='fosta')-Number(a.id==='fosta')).filter(p=>matches(names(p),q)&&(filter==='all'||(filter==='linked'?active.includes(p.id):p.tier===filter)))
  return <>
   <div className="pickHead">
    <Filter q={q} update={setQ} placeholder="Tìm API hoặc mô hình…"/>
@@ -27,11 +27,11 @@ export function Providers({selected,active,pick,blocked,hasThread}:{selected:str
   </div>
   <div className="shortline"><b>{ids.length} nhà cung cấp</b><span>{filter==='free'?'Có hạn mức':filter==='trial'?'Tùy điều kiện':'Khóa cá nhân'}</span></div>
   {hasThread&&<p className="switchNote">Đổi API sẽ mở chat mới. Lịch sử cũ vẫn ở đây.</p>}
-  <div className="providerList">{ids.map(p=><button key={p.id} aria-label={p.name} disabled={blocked} className={'provRow '+(selected===p.id?'current':'')} onClick={()=>pick(p.id)}>
+  <div className="providerList">{[['Đã kết nối',ids.filter(p=>active.includes(p.id))],['Chưa kết nối',ids.filter(p=>!active.includes(p.id))],['Công khai · Chỉ gửi văn bản',['all','free'].includes(filter)?freeChats.filter(p=>matches(names(p),q)):[]]].map(([title,group]:any)=>group.length>0&&<React.Fragment key={title}><h3>{title}</h3>{group.map((p:Provider)=><button key={p.id} aria-label={p.name} disabled={blocked} className={'provRow '+(selected===p.id?'current':'')} onClick={()=>pick(p.id)}>
    <Badge p={p}/><span className="provBrief"><b>{p.name}</b><small>{p.id==='fosta'?'GPT · Claude':label(p.models[0])}</small></span>
    {active.includes(p.id)?<span className="tier linked"><KeyRound size={13}/> Có khóa</span>:<span className={'tier'+tierColor(p)}>{p.tier==='free'?'Miễn phí':p.tier==='trial'?'Dùng thử':tag(p)}</span>}
-   <ChevronRight size={16}/></button>)}</div>
-  {!ids.length&&<div className="emptyAPI"><Plug size={23}/><p>{filter==='linked'&&!q?'Chưa lưu khóa API nào.':'Chưa có kết quả phù hợp.'}</p><button className="subbtn" onClick={()=>{setFilter('all');setQ('')}}>Xem tất cả API</button></div>}
+   <ChevronRight size={16}/></button>)}</React.Fragment>)}</div>
+  {!ids.length&&!freeChats.some(p=>matches(names(p),q)&&['all','free'].includes(filter))&&<div className="emptyAPI"><Plug size={23}/><p>{filter==='linked'&&!q?'Chưa lưu khóa API nào.':'Chưa có kết quả phù hợp.'}</p><button className="subbtn" onClick={()=>{setFilter('all');setQ('')}}>Xem tất cả API</button></div>}
  </>
 }
 
@@ -62,7 +62,7 @@ export function Models({p,model,connected,passed,received,onMore,choose,openKeys
   {!rows.length&&!custom&&<p>Không thấy mô hình. Kiểm tra lại ID.</p>}
   {rows.slice(0,limit).map(id=>{
    const freeTag=p.id==='openrouter'&&freeRoute(id)
-   const status=passed.includes(id)?'Đã thử':freeTag?'Miễn phí':id==='gemini-4-neon'?'Trả phí':id==='gemini-helium'?'Có gói miễn phí':received.includes(id)?'Từ API':'Gợi ý'
+   const status=passed.includes(id)?'Đã trả lời':freeTag?'Miễn phí':id==='gemini-4-neon'?'Trả phí':id==='gemini-helium'?'Có gói miễn phí':received.includes(id)?'Từ API':'Gợi ý'
    return <button key={id} className={'entry modelRow '+(id===model?'chosen':'')} aria-pressed={id===model} onClick={()=>choose(id)}>
     <span>{label(id)}{label(id)!==id&&<small>{id}</small>}</span><small className={freeTag?'good':''}>{status}</small>{id===model&&<Check size={18} className="tick"/>}
    </button>

@@ -67,7 +67,7 @@ export const tiers={free:'Có gói miễn phí',trial:'Có điều kiện',plan:
 export const protocolsByMode={chat:'Chat Completions',messages:'Claude Messages',ollama:'Ollama Chat',responses:'Responses',auto:'Responses · Chat Completions'}
 export const pathFor=mode=>({messages:'/messages',responses:'/responses',auto:'/responses',ollama:'/chat',chat:'/chat/completions'})[mode]
 export function secretLike(value){
- return /(?:sk-(?:ant-|or-)?|AIza|gsk_|hf_|nvapi-|xai-|xox[baprs]-|gh[pousr]_|github_pat_|AKIA|csk-|kilo_pat_|kilo_bot_|pplx-|vercel_ai_gateway_)[\w-]{14,}|(?:api[_-]?key|authorization|access[_-]?token)\s*[:=]\s*["']?(?:bearer\s+)?[^\s"']{12,}/i.test(value)
+ return /-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|(?:\b[A-Z0-9_]{1,80}_(?:API_KEY|SECRET|AUTH_TOKEN|PRIVATE_KEY)|password|api[_-]?key|access[_-]?token)["']?\s*[:=]\s*["']?[^\s"']{8,}|(?:sk-(?:ant-|or-)?|AIza|gsk_|hf_|nvapi-|xai-|xox[baprs]-|gh[pousr]_|github_pat_|AKIA|csk-|kilo_pat_|kilo_bot_|pplx-|vercel_ai_gateway_)[\w-]{14,}|(?:api[_-]?key|authorization|access[_-]?token)\s*[:=]\s*["']?(?:bearer\s+)?[^\s"']{12,}/i.test(value)
 }
 // The public catalog never receives any credentials, account IDs or prompts.
 export const publicCatalogs=new Map([

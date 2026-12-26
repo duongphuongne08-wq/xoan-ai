@@ -98,7 +98,8 @@ export function review(req,p,call){
         const report=result.report
         const info=result.warning||('Tự chấm '+report.score+'/10 · '+result.round+' lần sửa'+
           (report.fixes.length?'. Vẫn cần xem lại — '+report.fixes.join(' · '):''))
-        emit({review:info,delta:result.answer})
+        const draft=!!result.warning||!!report?.fixes?.length
+        emit({review:draft?'Bản nháp · '+info:info,draft,delta:result.answer})
         emit({done:true})
       }catch(e){
         try{emit({error:signal.aborted?'Đã dừng hoặc hết thời gian kiểm tra.':e instanceof UserError?e.message:'Chưa kiểm tra được. Hãy thử chế độ Nhanh.'})}catch{}

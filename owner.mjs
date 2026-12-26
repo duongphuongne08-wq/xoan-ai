@@ -1,3 +1,4 @@
+import {providers} from './providers.mjs'
 import {createHash,createHmac,randomBytes,timingSafeEqual} from 'node:crypto'
 
 const stateName='__Host-xoan-state',ownerName='__Host-xoan-owner'
@@ -31,7 +32,7 @@ export function ownerRoute(req,res,config,secure){
   const redirect=(location,cookies=[])=>end(303,'',{location,'set-cookie':cookies})
   if(!secure||!config||req.headers.host!=='xoan-ai.onrender.com')return end(403,'Hãy mở https://xoan-ai.onrender.com bằng HTTPS.')
   if(url.pathname==='/owner/logout'&&req.method==='POST'&&req.headers['x-xoan-client']==='chat'&&req.headers.origin==='https://xoan-ai.onrender.com')
-    return end(204,'',{'set-cookie':[cookie(ownerName,'',0),cookie(stateName,'',0)]})
+    return end(204,'',{'set-cookie':[cookie(ownerName,'',0),cookie(stateName,'',0),...providers.map(p=>(p.id==='fosta'?'xoan_session':'xoan_key_'+p.id)+'=; Path=/api; Secure; HttpOnly; SameSite=Strict; Max-Age=0')]})
   if(req.method!=='GET')return end(405,'Phương thức không hợp lệ.')
   if(url.pathname==='/owner/start'){
     if(isOwner(req,config))return redirect('/?connected=owner')

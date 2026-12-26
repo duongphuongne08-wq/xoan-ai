@@ -43,9 +43,9 @@ export function evidence(query,answer=''){
  if(answer&&answer.length<=32000){
   const fenced=answer.match(/^\s*\x60{3}json\s*\n([\s\S]*?)\n\x60{3}\s*$/i)
   const jsonOnly=/\bjson\b/i.test(query)&&/chỉ|duy nhất|only|hợp lệ/i.test(query)
-  if(fenced||jsonOnly&&/^\s*[\[{]/.test(answer)){
+  if(fenced||jsonOnly){
     try{
-      JSON.parse(fenced?fenced[1]:answer)
+      JSON.parse(fenced&&!jsonOnly?fenced[1]:answer)
       proof.push('JSON đã qua kiểm tra cú pháp.')
     }catch{
       proof.push('Bộ đọc JSON báo sai cú pháp.')

@@ -9,7 +9,7 @@ export async function work(data:object,signal?:AbortSignal){
  const r=await fetch('/api/work',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json','x-xoan-client':'chat'},body:JSON.stringify(data),signal})
  if(!r.ok){
    const j=await r.json().catch(()=>({}))
-   throw Object.assign(Error(j.error||'Máy chủ chưa phản hồi.'),{status:r.status})
+   throw Object.assign(Error(j.error||'Máy chủ chưa phản hồi.'),{status:r.status,code:j.code,retryAfter:j.retryAfter})
  }
  return r
 }
