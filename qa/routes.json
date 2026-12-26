@@ -1,0 +1,483 @@
+[
+  {
+    "id": "fosta",
+    "urls": [
+      "https://codex.fosta.app/v1/responses",
+      "https://codex.fosta.app/v1/chat/completions"
+    ],
+    "keys": [
+      "FOSTA_API_KEY"
+    ],
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.3-astra",
+      "gpt-6.2-astra",
+      "gpt-6-luna",
+      "claude-sonnet-5",
+      "claude-opus-5-5",
+      "claude-fable-5-1"
+    ]
+  },
+  {
+    "id": "sakarouter",
+    "urls": [
+      "https://sakarouter.tech/v1/chat/completions"
+    ],
+    "keys": [
+      "SAKAROUTER_API_KEY"
+    ],
+    "models": [
+      "sh/deepseek-v4.1-flash-1214-free"
+    ]
+  },
+  {
+    "id": "hms",
+    "urls": [
+      "https://100milionseek.top/v1/chat/completions"
+    ],
+    "keys": [
+      "HMS_API_KEY"
+    ],
+    "models": [
+      "deepseek-v4.1-flash-free"
+    ]
+  },
+  {
+    "id": "zenmux",
+    "urls": [
+      "https://zenmux.ai/api/v1/chat/completions"
+    ],
+    "keys": [
+      "ZENMUX_API_KEY"
+    ],
+    "models": [
+      "z-ai/glm-4.7-flash-free"
+    ]
+  },
+  {
+    "id": "openrouter",
+    "urls": [
+      "https://openrouter.ai/api/v1/chat/completions"
+    ],
+    "keys": [
+      "OPENROUTER_API_KEY"
+    ],
+    "models": [
+      "openrouter/free",
+      "google/gemma-4-31b-it:free",
+      "z-ai/glm-5.3:free"
+    ]
+  },
+  {
+    "id": "groq",
+    "urls": [
+      "https://api.groq.com/openai/v1/chat/completions"
+    ],
+    "keys": [
+      "GROQ_API_KEY"
+    ],
+    "models": [
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b",
+      "qwen/qwen3.8-27b"
+    ]
+  },
+  {
+    "id": "gemini",
+    "urls": [
+      "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    ],
+    "keys": [
+      "GEMINI_API_KEY",
+      "GOOGLE_API_KEY"
+    ],
+    "models": [
+      "gemini-helium",
+      "gemini-4-neon",
+      "gemini-4-hydrogen",
+      "gemini-3.5-flash-lite"
+    ]
+  },
+  {
+    "id": "deepseek",
+    "urls": [
+      "https://api.deepseek.com/chat/completions"
+    ],
+    "keys": [
+      "DEEPSEEK_API_KEY"
+    ],
+    "models": [
+      "deepseek-flash",
+      "deepseek-v4-pro"
+    ]
+  },
+  {
+    "id": "openai",
+    "urls": [
+      "https://api.openai.com/v1/responses"
+    ],
+    "keys": [
+      "OPENAI_API_KEY"
+    ],
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.3-astra",
+      "gpt-6-luna"
+    ]
+  },
+  {
+    "id": "anthropic",
+    "urls": [
+      "https://api.anthropic.com/v1/messages"
+    ],
+    "keys": [
+      "ANTHROPIC_API_KEY"
+    ],
+    "models": [
+      "claude-sonnet-5-6",
+      "claude-haiku-5-5",
+      "claude-opus-5-6",
+      "claude-fable-5-2"
+    ]
+  },
+  {
+    "id": "cerebras",
+    "urls": [
+      "https://api.cerebras.ai/v1/chat/completions"
+    ],
+    "keys": [
+      "CEREBRAS_API_KEY"
+    ],
+    "models": [
+      "qwen-3.8-27b"
+    ]
+  },
+  {
+    "id": "cohere",
+    "urls": [
+      "https://api.cohere.ai/compatibility/v1/chat/completions"
+    ],
+    "keys": [
+      "COHERE_API_KEY"
+    ],
+    "models": [
+      "command-a-plus-05-2026"
+    ]
+  },
+  {
+    "id": "cloudflare",
+    "urls": [
+      "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions"
+    ],
+    "keys": [
+      "CLOUDFLARE_API_KEY",
+      "CLOUDFLARE_API_TOKEN"
+    ],
+    "models": [
+      "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+      "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "@cf/meta/llama-3.2-3b-instruct"
+    ]
+  },
+  {
+    "id": "grok",
+    "urls": [
+      "https://api.grok.com/v1/responses"
+    ],
+    "keys": [
+      "GROK_API_KEY",
+      "XAI_API_KEY"
+    ],
+    "models": [
+      "grok-4.7"
+    ]
+  },
+  {
+    "id": "mistral",
+    "urls": [
+      "https://api.mistral.ai/openai/v1/chat/completions"
+    ],
+    "keys": [
+      "MISTRAL_API_KEY"
+    ],
+    "models": [
+      "mistral-small-latest",
+      "mistral-large-latest"
+    ]
+  },
+  {
+    "id": "kimi",
+    "urls": [
+      "https://api.moonshot.ai/v1/chat/completions"
+    ],
+    "keys": [
+      "KIMI_API_KEY",
+      "MOONSHOT_API_KEY"
+    ],
+    "models": [
+      "kimi-k3.1-pro",
+      "kimi-k2.6"
+    ]
+  },
+  {
+    "id": "qwen",
+    "urls": [
+      "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
+    ],
+    "keys": [
+      "QWEN_API_KEY",
+      "DASHSCOPE_API_KEY"
+    ],
+    "models": [
+      "qwen-plus",
+      "qwen-turbo",
+      "qwen-max"
+    ]
+  },
+  {
+    "id": "zai",
+    "urls": [
+      "https://api.z.ai/api/paas/v4/chat/completions"
+    ],
+    "keys": [
+      "ZAI_API_KEY"
+    ],
+    "models": [
+      "glm-5.3-flash",
+      "glm-5.4",
+      "glm-4.7"
+    ]
+  },
+  {
+    "id": "minimax",
+    "urls": [
+      "https://api.minimax.io/v1/chat/completions"
+    ],
+    "keys": [
+      "MINIMAX_API_KEY"
+    ],
+    "models": [
+      "MiniMax-M4",
+      "MiniMax-M3.1-Flash"
+    ]
+  },
+  {
+    "id": "perplexity",
+    "urls": [
+      "https://api.perplexity.ai/v1/responses"
+    ],
+    "keys": [
+      "PERPLEXITY_API_KEY"
+    ],
+    "models": [
+      "openai/gpt-6.2-sol",
+      "openai/gpt-6-luna"
+    ]
+  },
+  {
+    "id": "ollama",
+    "urls": [
+      "https://ollama.com/api/chat"
+    ],
+    "keys": [
+      "OLLAMA_API_KEY"
+    ],
+    "models": [
+      "gpt-oss:20b",
+      "gemma4:31b",
+      "deepseek-v4.1-flash",
+      "kimi-k3.1-pro"
+    ]
+  },
+  {
+    "id": "huggingface",
+    "urls": [
+      "https://router.huggingface.co/v1/chat/completions"
+    ],
+    "keys": [
+      "HUGGINGFACE_API_KEY",
+      "HF_TOKEN",
+      "HUGGINGFACEHUB_API_TOKEN"
+    ],
+    "models": [
+      "deepseek-ai/DeepSeek-V4.1-Flash"
+    ]
+  },
+  {
+    "id": "nvidia",
+    "urls": [
+      "https://integrate.api.nvidia.com/v1/chat/completions"
+    ],
+    "keys": [
+      "NVIDIA_API_KEY"
+    ],
+    "models": [
+      "nvidia/nemotron-3.5-bolt-e4b",
+      "google/gemma-3-12b-it",
+      "qwen/qwen4-35b-a3b"
+    ]
+  },
+  {
+    "id": "vercel",
+    "urls": [
+      "https://ai-gateway.vercel.sh/v1/chat/completions"
+    ],
+    "keys": [
+      "VERCEL_API_KEY",
+      "AI_GATEWAY_API_KEY",
+      "VERCEL_AI_GATEWAY_KEY"
+    ],
+    "models": [
+      "anthropic/claude-sonnet-5",
+      "openai/gpt-6-astra"
+    ]
+  },
+  {
+    "id": "together",
+    "urls": [
+      "https://api.together.ai/v1/chat/completions"
+    ],
+    "keys": [
+      "TOGETHER_API_KEY",
+      "TOGETHERAI_API_KEY"
+    ],
+    "models": [
+      "MiniMaxAI/MiniMax-M3.1-Flash"
+    ]
+  },
+  {
+    "id": "fireworks",
+    "urls": [
+      "https://api.fireworks.ai/inference/v1/chat/completions"
+    ],
+    "keys": [
+      "FIREWORKS_API_KEY",
+      "FIREWORKS_AI_API_KEY"
+    ],
+    "models": [
+      "accounts/fireworks/models/glm-5p3-flash"
+    ]
+  },
+  {
+    "id": "samba",
+    "urls": [
+      "https://api.sambanova.ai/v1/chat/completions"
+    ],
+    "keys": [
+      "SAMBA_API_KEY",
+      "SAMBANOVA_API_KEY"
+    ],
+    "models": [
+      "gpt-oss-120b",
+      "MiniMax-M3.1-Flash"
+    ]
+  },
+  {
+    "id": "silicon",
+    "urls": [
+      "https://api.siliconflow.com/v1/chat/completions"
+    ],
+    "keys": [
+      "SILICON_API_KEY",
+      "SILICONFLOW_API_KEY"
+    ],
+    "models": [
+      "Qwen/Qwen3-32B"
+    ]
+  },
+  {
+    "id": "novita",
+    "urls": [
+      "https://api.novita.ai/openai/v1/chat/completions"
+    ],
+    "keys": [
+      "NOVITA_API_KEY"
+    ],
+    "models": [
+      "deepseek/deepseek-v4.1-flash-1214",
+      "moonshotai/kimi-k3.1-pro"
+    ]
+  },
+  {
+    "id": "pollinations",
+    "urls": [
+      "https://gen.pollinations.ai/v1/chat/completions"
+    ],
+    "keys": [
+      "POLLINATIONS_API_KEY",
+      "POLLINATIONS_SECRET_KEY"
+    ],
+    "models": [
+      "openai/gpt-5.4-nano",
+      "openai/gpt-oss-20b"
+    ]
+  },
+  {
+    "id": "modelscope",
+    "urls": [
+      "https://api-inference.modelscope.ai/v1/chat/completions"
+    ],
+    "keys": [
+      "MODELSCOPE_API_KEY",
+      "MODELSCOPE_API_TOKEN"
+    ],
+    "models": [
+      "deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    ]
+  },
+  {
+    "id": "nebius",
+    "urls": [
+      "https://api.tokenfactory.nebius.com/v1/chat/completions"
+    ],
+    "keys": [
+      "NEBIUS_API_KEY"
+    ],
+    "models": [
+      "deepseek-ai/DeepSeek-R1-0528"
+    ]
+  },
+  {
+    "id": "scaleway",
+    "urls": [
+      "https://api.scaleway.ai/v1/chat/completions"
+    ],
+    "keys": [
+      "SCALEWAY_API_KEY"
+    ],
+    "models": [
+      "llama-3.1-8b-instruct"
+    ]
+  },
+  {
+    "id": "kilo",
+    "urls": [
+      "https://ai-gateway.kilo.ai/api/v1/chat/completions"
+    ],
+    "keys": [],
+    "models": [
+      "kilo-auto/free",
+      "prime-intellect/intellect-4:free"
+    ]
+  },
+  {
+    "id": "horde",
+    "urls": [
+      "https://oai.aihorde.net/v1/chat/completions"
+    ],
+    "keys": [],
+    "models": [
+      "koboldcpp/Qwen4-35B-A3B"
+    ]
+  },
+  {
+    "id": "vireonix",
+    "urls": [
+      "https://vireonix.ai/v1/chat/completions"
+    ],
+    "keys": [],
+    "models": [
+      "auto"
+    ]
+  }
+]
