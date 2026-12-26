@@ -150,3 +150,33 @@ test('F06 · preferred protocol isolated by device, key, model and ten-minute ex
  await probe('a',{preferChat:true},{FOSTA_API_KEY:'unit-sentinel-new-key'})
  assert.deepEqual(routes.map(x=>x.endsWith('responses')?'r':'c'),['c','c','r','r','r','c','r'])
 })
+
+for(const [provider,model,seconds] of [
+ ['kilo','kilo-auto/free',20],['vireonix','auto',20],['horde','koboldcpp/Qwen4-35B-A3B',40]
+])test(provider+' · quick anonymous chat shows a warning and ends a silent call without a retry',async t=>{
+ t.mock.timers.enable({apis:['setTimeout','setInterval','Date'],now:1700000000000})
+ const events=[],calls=[]
+ const queue=jobs(store(),null,secret)
+ t.after(()=>queue.stop())
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+   calls.push(url)
+   assert.equal(opts.headers.Authorization,undefined)
+   return new Promise((_,reject)=>opts.signal.addEventListener('abort',()=>reject(opts.signal.reason),{once:true}))
+ })
+ const body={...packet,provider,model,action:'start',ticket:ticket()}
+ const stream=read(await queue.request(request(body),env),events)
+ const tick=async ms=>{t.mock.timers.tick(ms);await settle()}
+ await settle()
+ assert.equal(calls.length,1)
+ await tick(7999)
+ assert.ok(!events.some(e=>e.stage?.includes('chậm')))
+ await tick(1)
+ assert.ok(events.some(e=>e.stage?.includes('chậm')))
+ await tick(seconds*1000-8001)
+ assert.ok(!events.some(e=>e.error))
+ await tick(1)
+ await stream
+ assert.equal(events.at(-1).code,'FIRST_TIMEOUT')
+ assert.ok(events.at(-1).error.includes(seconds+' giây'))
+ assert.equal(calls.length,1)
+})

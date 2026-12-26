@@ -8,6 +8,10 @@ export const catalog=[
  ['claude-fable-5-1','Claude Fable 5.1']
 ]
 const names=new Map([...catalog,
+ ['liquid/lfm-3-1.7b:free','LFM 3 · 1.7B'],
+ ['@cf/google/gemma-4-26b-a4b-it','Gemma 4 · 26B'],
+ ['@cf/meta/llama-3.3-70b-instruct-fp8-fast','Llama 3.3 · 70B'],
+ ['@cf/aisingapore/gemma-sea-lion-v4-27b-it','Gemma SEA-LION · 27B'],
  ['sh/deepseek-v4.1-flash-1214-free','DeepSeek V4.1 Flash'],['deepseek-v4.1-flash-free','DeepSeek V4.1 Flash'],
  ['z-ai/glm-4.7-flash-free','GLM 4.7 Flash'],
  ['koboldcpp/Qwen4-35B-A3B','Qwen 4 · AI Horde'],

@@ -12,7 +12,7 @@ import {
   PanelLeft, Menu, SquarePen, Search, Check, X, Plus, Bookmark, MessageSquare, Copy, RefreshCw,
   Paperclip, SlidersHorizontal, Send, Square, ChevronDown, ChevronRight, CodeXml, FileText, Lightbulb, Languages,
   Settings2, Sun, Moon, Trash2, Plug, KeyRound, Eye, EyeOff, LoaderCircle, BookOpen, Bot,
-  Users, Share2, CircleAlert, FileCode2, MessagesSquare, Pencil, Monitor, CheckCircle2, Ellipsis, Link2, Zap
+  Users, Share2, CircleAlert, FileCode2, MessagesSquare, Pencil, Monitor, CheckCircle2, Ellipsis, Link2, Zap, Download, GraduationCap, ArrowUpRight, Activity, RefreshCcw
 } from 'lucide-react'
 import {label,demoQuery,demoAnswer,validModel} from './models.mjs'
 import {getProvider,pinned,secretLike,protocolsByMode,providers,kilo,freeChats,isFreeChat} from './providers.mjs'
@@ -29,13 +29,15 @@ function savedModel(id:string){
   if((pinned(id)||isFreeChat(id))&&!p.models.includes(value))return p.models[0]
   return validModel(value)&&!secretLike(value)?value:p.models[0]
 }
-const styles=[['council','Hội đồng AI','Nhiều mô hình miễn phí qua Kilo cùng giải, phản biện và kiểm tra. Chỉ gửi nội dung công khai.'],['team','Nhóm 5 AI','Một Trưởng nhóm, hai vai trò làm song song, một người soạn, một người kiểm tra. Từ 5 đến 15 lượt gọi cùng mô hình. Có thể tốn thêm phí.'],['fast','Nhanh','Dùng tối đa 12 tin gần nhất. Giảm suy luận cho các mô hình có hỗ trợ.'],['normal','Cân bằng','Mức suy luận mặc định, tối đa 32 tin gần nhất.'],['brief','Ngắn gọn','Ưu tiên câu trả lời ngắn'],['detail','Chi tiết','Giải thích từng bước, kèm ví dụ'],['review','Kiểm tra kỹ','Cùng mô hình soạn, tự chấm và sửa tối đa 2 lần. Dùng 2–6 lượt xử lý, có thể chậm và tốn phí hơn.']]
+const styles=[['council','Hội đồng AI','Nhiều mô hình cùng xử lý qua Kilo. Chậm hơn chế độ Nhanh. Lời chào chỉ cần một AI.'],['team','Nhóm 5 AI','Một Trưởng nhóm, hai vai trò làm song song, một người soạn, một người kiểm tra. Từ 5 đến 15 lượt gọi cùng mô hình. Có thể tốn thêm phí.'],['fast','Nhanh','Dùng tối đa 12 tin gần nhất. Giảm suy luận cho các mô hình có hỗ trợ.'],['normal','Cân bằng','Mức suy luận mặc định, tối đa 32 tin gần nhất.'],['brief','Ngắn gọn','Ưu tiên câu trả lời ngắn'],['detail','Chi tiết','Giải thích từng bước, kèm ví dụ'],['review','Kiểm tra kỹ','Cùng mô hình soạn, tự chấm và sửa tối đa 2 lần. Dùng 2–6 lượt xử lý, có thể chậm và tốn phí hơn.']]
 const protocols=[['auto','Tự động'],['responses','Responses'],['chat','Chat Completions']]
 const cards=[
-  {icon:CodeXml,name:'Viết code',color:'#2459ff',starter:'Viết giúp mình ',ex:'Viết hàm JavaScript kiểm tra địa chỉ email và minh họa bằng 3 ví dụ.'},
-  {icon:Lightbulb,name:'Lên ý tưởng',color:'#f7a400',starter:'Gợi ý 5 ý tưởng cho ',ex:'Gợi ý 5 ý tưởng làm website hữu ích cho sinh viên chỉ dùng điện thoại.'},
-  {icon:FileText,name:'Viết nội dung',color:'#9951ff',starter:'Viết một bài đăng về ',ex:'Viết lời mời sinh nhật câu lạc bộ theo phong cách gần gũi, khoảng 100 chữ.'},
-  {icon:Languages,name:'Dịch thuật',color:'#03b979',starter:'Dịch sang tiếng Anh tự nhiên: ',ex:'Dịch sang tiếng Anh tự nhiên: Mình sẽ gửi lại bản hoàn chỉnh vào tối nay.'}
+  {icon:GraduationCap,name:'Học tập',color:'#2664ea',hint:'Giải thích bài khó',starter:'Giải thích từng bước, kèm một ví dụ dễ hiểu về ',ex:'Giải thích cách dùng đồng hồ vạn năng đo điện trở trên mạch đã ngắt nguồn.'},
+  {icon:Lightbulb,name:'Lên ý tưởng',color:'#c46c0e',hint:'Kịch bản, video',starter:'Gợi ý 5 ý tưởng mới, mỗi ý một câu, cho ',ex:'Gợi ý 5 kịch bản video 30 giây cho một câu lạc bộ sinh viên.'},
+  {icon:CodeXml,name:'Viết code',color:'#7955d8',hint:'Lập trình, sửa lỗi',starter:'Viết mã và hướng dẫn mình chạy thử cho yêu cầu sau. ',ex:'Viết một trang web đếm ngược đến Tết bằng HTML, CSS và JavaScript.'},
+  {icon:Languages,name:'Dịch thuật',color:'#008879',hint:'Dịch theo ngữ cảnh',starter:'Dịch sang tiếng Việt tự nhiên, giữ nguyên tên riêng và con số. ',ex:'Dịch đoạn sau sang tiếng Việt và giải thích các cụm từ khó.'},
+  {icon:FileText,name:'Viết nội dung',color:'#724fcd',hint:'Tin nhắn, email',starter:'Viết lại giúp mình thật tự nhiên và ngắn gọn. ',ex:'Soạn một lời mời tham gia sự kiện thật ngắn gọn, thân thiện.'},
+  {icon:BookOpen,name:'Ôn thi',color:'#197273',hint:'Câu hỏi, đáp án',starter:'Tạo 5 câu hỏi ôn tập, để đáp án và giải thích ở cuối. Chủ đề là ',ex:'Tạo 5 câu trắc nghiệm về mạch điện một chiều, có đáp án ở cuối.'}
 ]
 const example:Conversation={id:'sample',title:'Ví dụ · Viết hàm cộng hai số',time:0,items:[{role:'user',content:demoQuery},{role:'assistant',content:demoAnswer,model:'gpt-6.2-sol'}],sample:true}
 const uuid=()=>crypto.randomUUID()
@@ -54,12 +56,24 @@ function CopyButton({text}:{text:string}){
   const [ok,set]=useState(false)
   return <button type="button" className="plain copy" aria-label={ok?'Đã sao chép':'Sao chép'} title="Sao chép" onClick={async()=>{set(await copy(text));setTimeout(()=>set(false),1800)}}>{ok?<Check size={18}/>:<Copy size={18}/>}</button>
 }
+function SaveText({text,code=false}:{text:string,code?:boolean}){
+  // Local text only. A downloaded answer must never run as markup or a script.
+  function download(){
+    const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
+    const a=document.createElement('a')
+    a.href=url;a.download=code?'xoan-code.txt':'xoan-ai.txt'
+    document.body.append(a);a.click();a.remove()
+    setTimeout(()=>URL.revokeObjectURL(url),60000)
+  }
+  const title=code?'Tải mã dạng văn bản':'Tải câu trả lời'
+  return <button type="button" className="plain saveText" onClick={download} aria-label={title} title={title}><Download size={17}/></button>
+}
 function CodeBox({children}:any){
   const node=React.Children.toArray(children)[0] as any
   const text=String(node?.props?.children||'').replace(/\n$/,'')
   const lang=String(node?.props?.className||'').replace('language-','')||'Code'
   const tokens=text.split(/(\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:function|class|export|const|let|async|await|import|from|return|if|var|in|for|else|def|print|while|new|true|false|null|None|try|catch|throw|void|public|private|type)\b|\b\d+(?:\.\d+)?\b|[a-zA-Z_]\w*(?=\())/g)
-  return <div className="codebox"><div>{lang==='javascript'?'JavaScript':lang}<CopyButton text={text}/></div><pre><code>{tokens.map((t,i)=>i%2?<span key={i} className={/^(?:\/\/|#)/.test(t)?'gray':/^['"]/.test(t)?'green':/^\d/.test(t)?'orange':tokens[i+1]?.startsWith('(')?'cyan':'purple'}>{t}</span>:t)}</code></pre></div>
+  return <div className="codebox"><div>{lang==='javascript'?'JavaScript':lang}<span className="codeTools"><SaveText text={text} code/><CopyButton text={text}/></span></div><pre><code>{tokens.map((t,i)=>i%2?<span key={i} className={/^(?:\/\/|#)/.test(t)?'gray':/^['"]/.test(t)?'green':/^\d/.test(t)?'orange':tokens[i+1]?.startsWith('(')?'cyan':'purple'}>{t}</span>:t)}</code></pre></div>
 }
 const mdWidgets={pre:CodeBox,img:({alt}:any)=><span>{alt||'Hình ảnh'}</span>,a:({href,children}:any)=>/^https?:\/\//i.test(href||'')?<a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>:<span>{children}</span>,table:({children}:any)=><div className="tablebox"><table>{children}</table></div>}
 const titles:Record<string,string>={private:'Hội đồng riêng',team:'Đội AI của bạn',model:'Chọn mô hình',style:'Cách trả lời',providers:'Chọn API',connection:'Kết nối API',search:'Tìm cuộc trò chuyện',saved:'Tin nhắn đã lưu',ideas:'Thư viện câu hỏi',settings:'Cài đặt',clear:'Xóa toàn bộ lịch sử?',delete:'Xóa cuộc trò chuyện?',rename:'Đổi tên',menu:'Cuộc trò chuyện'}
@@ -111,12 +125,12 @@ export default function Chat(){
   const [provider,setProvider]=useState('kilo'),[linked,setLinked]=useState<string[]>([])
   const prov=getProvider(provider)!
   const free=isFreeChat(provider)
-  const [model,setModel]=useState('kilo-auto/free'),[style,setStyle]=useState('council'),[protocol,setProtocol]=useState('auto')
+  const [model,setModel]=useState('kilo-auto/free'),[style,setStyle]=useState('fast'),[protocol,setProtocol]=useState('auto')
   const [privateConfig,setPrivateConfig]=useState<PrivateConfig>()
   const privateMode=style==='privateCouncil'
   const council=provider==='kilo'&&style==='council'
-  const modelLabel=privateMode?'Hội đồng riêng':council?'Hội đồng AI':provider==='vireonix'?'Vireonix Free':label(model)
-  const backup=freeChats[(freeChats.indexOf(prov)+1)%freeChats.length]
+  const modelLabel=privateMode?'Hội đồng riêng':council?'Hội đồng AI':model==='kilo-auto/free'?'XOAN AI':provider==='vireonix'?'Vireonix Free':label(model)
+  const backup=provider==='kilo'?getProvider('vireonix')!:kilo
   const [theme,setTheme]=useState('light'),[busy,setBusy]=useState(false),[waiting,setWait]=useState(false),[loading,setLoading]=useState(true)
   const [upstreamReady,setUpstreamReady]=useState(false)
   const [stage,setStage]=useState('')
@@ -213,6 +227,7 @@ export default function Chat(){
     requestAnimationFrame(()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight})
   }
   function start(){
+    if(free){setStyle('fast');save('mode5','fast')}
     if(privateMode&&!privateConfig)setStyle('fast')
     jump('');setDraft('');setFile(undefined)
     if(!session.connected&&!loading&&!waiting)show('connection')
@@ -223,7 +238,13 @@ export default function Chat(){
     if(!m||m.role!=='user'||busy||current?.sample)return
     edit(i);setDraft(m.content);setFile(m.file);input.current?.focus()
   }
-  function seed(s:string){if(active==='sample')jump('');show('');setDraft(s);input.current?.focus()}
+  function seed(s:string){
+    if(active==='sample')jump('')
+    show('')
+    if(!draft.trim()||cards.some(c=>c.starter===draft||c.ex===draft))setDraft(s)
+    else notify('Đã giữ nguyên nội dung bạn đang soạn.')
+    input.current?.focus()
+  }
   async function configure(action:string,key?:string,id=provider,account=''){
     const name=getProvider(id)!.name
     const version=++catalogVersion.current
@@ -296,10 +317,11 @@ export default function Chat(){
       const activeFree=forceFree?(getProvider(requested)?.id||kilo.id):wasFree?old:kilo.id
       setProvider(activeFree);setModel(forceFree?getProvider(activeFree)!.models[0]:savedModel(activeFree))
       restore(activeFree)
-      const restored=last?.provider===activeFree&&last?.mode&&(!forceFree||last.items.at(-1)?.pending)?last.mode:''
-      const preferred=restored||previousStyle
-      setStyle(shared?'council':forceFree?'fast':activeFree==='kilo'?preferred||'council':preferred&&preferred!=='council'?preferred:'fast')
-      if(shared)save('mode5','council')
+      // Resume a conversation's mode, but never bring an old council default to a new chat.
+      const restored=!forceFree&&last?.provider===activeFree?last.mode:''
+      const canResume=restored&&styles.some(([k])=>k===restored)&&(restored!=='council'||activeFree===kilo.id)
+      setStyle(shared?'council':canResume?restored!:'fast')
+      if(shared)setModel(kilo.models[0])
       setSession(openSession(activeFree));setWait(false);setLoading(false);init(true)
     }
     if(forceFree){pickFree();return}
@@ -384,18 +406,28 @@ export default function Chat(){
     if(selected==='chat')chatRoutes.current.set(provider+'|'+model,Date.now()+10*60*1000)
     else chatRoutes.current.delete(provider+'|'+model)
   }
+  function openQuick(id=kilo.id,text=''){
+    if(!isFreeChat(id)||waiting||busy||loading)return
+    chooseProvider(id)
+    setModel(getProvider(id)!.models[0]);setStyle('fast');save('mode5','fast')
+    setActive('');setBackToEnd(false);setFile(undefined);setDraft(text);edit(null)
+  }
   function switchFree(){
+    if(!free||privateMode)return
     const last=current?.items.at(-2)
-    const text=draft||(last?.role==='user'?last.content:'')
-    chooseProvider(backup.id)
-    setDraft(text)
-    notify('Đã chuyển sang '+backup.name+'. Kiểm tra lại tin nhắn rồi bấm Gửi.')
+    const text=draft||(last?.role==='user'&&!last.file?last.content:'')
+    openQuick(backup.id,text)
+    notify('Đã mở '+backup.name+'. Xem lại tin nhắn rồi bấm Gửi.')
+  }
+  function useFast(){
+    setStyle('fast');save('style.'+provider,'fast');save('mode5','fast')
+    show('')
   }
   const jobId=useRef(''),stopping=useRef(false)
   const lastReply=current?.items.at(-1)
   const lastTicket=lastReply?.pending
   const share=async()=>{
-    const url=location.origin+(free&&style==='fast'?'/?free='+(provider==='kilo'?'1':provider):'/?council=1')
+    const url=location.origin+(council||privateMode||panel==='team'?'/?council=1':'/?free='+(free&&provider!==kilo.id?provider:'1'))
     if(navigator.share)try{await navigator.share({title:'XOAN AI · By Phương Xoăn',url});return}catch(e:any){if(e.name==='AbortError')return}
     if(await copy(url))notify('Đã sao chép link chat miễn phí.')
     else window.prompt('Chép link XOAN AI',url)
@@ -529,7 +561,7 @@ export default function Chat(){
       while(messages.length>1&&JSON.stringify(messages).length>24000){messages.shift();while(messages[0]?.role==='assistant')messages.shift()}
       if(JSON.stringify(messages).length>24000){notify('Tin quá dài cho nhóm. Rút gọn hoặc chọn Nhanh.');return}
     }
-    if(messages.length<history.filter(m=>m.content.trim()&&!m.error&&!m.draft).length)notify('Một phần lịch sử cũ vượt giới hạn ngữ cảnh và chưa được gửi.')
+    if(messages.length<history.filter((m,i)=>m.content.trim()&&!m.error&&!m.draft&&!m.refusal&&!(m.role==='user'&&(history[i+1]?.error||history[i+1]?.draft||history[i+1]?.refusal))).length)notify('Một phần lịch sử cũ vượt giới hạn ngữ cảnh và chưa được gửi.')
     if(!messages.length||messages.at(-1)!.content.length>48000){notify('Tin cuối vượt 48.000 ký tự. Hãy rút gọn hoặc gỡ tệp.');return}
     const c:Conversation={id,provider,model:privateMode?privateConfig!.roles.lead.model:model,protocol,mode:style,title:fork?'Nhánh · '+msg.content.slice(0,55):current&&!current.sample?current.title:(msg.content||file?.name||'Trò chuyện mới').slice(0,70),time:Date.now(),items:[...history,{role:'assistant',content:'',model:privateMode?privateConfig!.roles.lead.model:model,pending:ticket,requestId}]}
     const rows=[c,...threads.filter(t=>t.id!==id)].slice(0,100)
@@ -561,7 +593,7 @@ export default function Chat(){
     show('');notify('Đã mở Hội đồng riêng. Xem lại nơi nhận trước khi gửi.')
   }
   function openCouncil(){
-    if(busy||waiting)return
+    if(busy||waiting||loading)return
     if(provider!=='kilo'){
       chooseProvider('kilo')
       setActive('');setDraft('');setFile(undefined)
@@ -573,6 +605,10 @@ export default function Chat(){
   const chatRow=(t:Conversation)=><div className={'chatrow '+(active===t.id?'active':'')} key={t.id}><button onClick={()=>jump(t.id)}>{t.items.at(-1)?.pending?<LoaderCircle className="spin" size={17}/>:<MessageSquare size={17}/>}<span>{t.title}</span></button><button aria-label={'Tùy chọn '+t.title} onClick={()=>{target(t.id);setNewName(t.title);show('menu')}}><Ellipsis size={18}/></button></div>
   const connectLabel=free?'Miễn phí · Không cần khóa':session.connected?(passed.includes(model)?'Đã phản hồi':session.source==='server'?'Đã cấu hình trên Render':'Đã lưu khóa'):'Kết nối API'
   const accountInput=useRef<HTMLInputElement>(null)
+  const [ideas,nextIdeas]=useState(0)
+  const featured=Array.from({length:4},(_,i)=>cards[(i+ideas)%cards.length])
+  const dual=provider==='kilo'&&(council||style==='fast')
+  const freeCTA=<button className="entry big freePick" disabled={busy||waiting||loading} onClick={()=>openQuick()}><Zap size={20}/><span>Chat miễn phí<small>Mở chat nhanh mới, không cần khóa</small></span><ChevronRight size={17}/></button>
   if(bootError)return <div className="app"><main className="intro"><h1>XOAN AI</h1><p>Chưa kết nối được tới web. Lịch sử trên thiết bị vẫn được giữ.</p><button className="entry" onClick={()=>location.reload()}>Nối lại</button></main></div>
   return <div className={'app '+(fold?'fold ':'')+(left?'opened ':'')+(current?'onchat ':'')} data-theme={theme}>
     {left&&<button className="back" onClick={()=>setLeft(false)} aria-label="Đóng thanh bên"/>}
@@ -583,6 +619,7 @@ export default function Chat(){
         <button onClick={()=>show('search')}><Search/>Tìm kiếm<kbd>⌘ K</kbd></button>
         <button onClick={()=>show('saved')}><Bookmark/>Đã lưu{favorites.length>0&&<small>{favorites.length}</small>}</button>
         <button onClick={()=>show('ideas')}><BookOpen/>Thư viện câu hỏi</button>
+        <button disabled={busy||waiting||loading} onClick={()=>openQuick()}><Zap/>Chat nhanh miễn phí</button>
         <button onClick={()=>show('team')}><Users/>Hội đồng AI</button>
         {access.owner&&<button disabled={busy||waiting} onClick={()=>show('private')}><KeyRound/>Hội đồng riêng</button>}
       </nav>
@@ -596,7 +633,7 @@ export default function Chat(){
       <header className="top">
         <button className="plain mobile" aria-label="Mở thanh bên" onClick={()=>setLeft(true)}><Menu size={25}/></button>
         {fold&&<button className="plain desk" aria-label="Mở thanh bên" onClick={()=>setFold(false)}><PanelLeft size={20}/></button>}
-        <button className="model" disabled={busy||waiting||loading} onClick={()=>show(privateMode?'private':council?'team':'model')}><span>{modelLabel}<small>{prov.name} · {labelStyle}{provider==='fosta'&&!privateMode?' · '+(protocols.find(x=>x[0]===protocol)?.[1]||''):''}</small></span><ChevronDown size={17} strokeWidth={2.4}/></button>
+        <button className="model" disabled={busy||waiting||loading} onClick={()=>show(privateMode?'private':council?'team':'model')}><span>{modelLabel}<small>{prov.name} · {council?'Phản biện':labelStyle}{provider==='fosta'&&!privateMode?' · '+(protocols.find(x=>x[0]===protocol)?.[1]||''):''}</small></span><ChevronDown size={17} strokeWidth={2.4}/></button>
         <div className="right">
           <button aria-label="Đổi giao diện" className="plain desk" onClick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='dark'?<Sun size={20}/>:<Moon size={19}/>}</button>
           <button className="plain" aria-label="Chia sẻ XOAN AI" title="Chia sẻ XOAN AI" onClick={share}><Share2 size={20}/></button>
@@ -607,10 +644,15 @@ export default function Chat(){
       {!current?<div className="intro">
         <div className="heroIcon"><Logo/></div>
         <h1>{access.owner?<>Chào <span>Phương!</span></>:<>Chào <span>bạn!</span></>}</h1>
-        <p>{council?'Nhiều góc nhìn, một câu trả lời.':style==='team'?'Một câu hỏi, năm vai trò cùng xử lý.':free?'Nhắn ngay, không cần đăng nhập.':'Hôm nay mình giúp gì cho bạn?'}</p>
+        <p>{council?'Các AI sẽ cùng xem xét và phản biện.':style==='team'?'Một câu hỏi, năm vai trò cùng xử lý.':'Hôm nay mình giúp gì cho bạn?'}</p>
         {council&&<button className="teamBadge councilBadge" onClick={()=>show('team')}><span className="councilDots" aria-hidden><i/><i/><i/><i/><i/></span>5 vai trò cùng phản biện<ChevronRight size={14}/></button>}
         {style==='team'&&<button className="teamBadge" onClick={()=>show('team')}><Users size={16}/>Nhóm 5 AI<ChevronRight size={14}/></button>}
-        <div className="cards">{cards.map(({icon:I,name,color,starter})=><button key={name} onClick={()=>seed(starter)}><I color={color} strokeWidth={1.9}/>{name}</button>)}</div>
+        <div className="cards">{featured.map(({name,icon:I,color,starter,hint})=><button key={name} onClick={()=>seed(starter)} style={{'--accent':color} as React.CSSProperties}>
+          <span className="cardIcon"><I strokeWidth={1.85}/></span>
+          <span className="cardTitle">{name}<small>{hint}</small></span>
+          <ArrowUpRight className="cardGo" aria-hidden/>
+        </button>)}</div>
+        <button className="moreIdeas" onClick={()=>nextIdeas(n=>(n+2)%cards.length)}><RefreshCcw size={14}/>Đổi gợi ý</button>
       </div>:<div className="conversation" ref={scroll} onScroll={e=>{const el=e.currentTarget;stick.current=el.scrollHeight-el.scrollTop-el.clientHeight<90;setBackToEnd(!stick.current)}}>
         <div className="messages" aria-live="off" key={current.id}>
         {current.sample&&<div className="example">Bản xem mẫu · Không dùng token</div>}
@@ -622,8 +664,8 @@ export default function Chat(){
             {m.content?<RichText text={m.content} live={busy&&i===current.items.length-1}/>:!m.error&&busy&&i===current.items.length-1?<PendingReply ready={upstreamReady} name={prov.name} status={stage}/>:null}
             {m.review&&(m.review.includes('\n')?<details className="reviewNote" open={m.review.includes('Cần bạn')}><summary>{m.review.split('\n')[0]}</summary>{m.review.split('\n').slice(1).join('\n')}</details>:<p className="reviewNote">{m.review}</p>)}
             {m.storage==='degraded'&&<small>Bộ đệm đang gián đoạn. Chỉ có thể khôi phục khi máy chủ còn chạy.</small>}
-            {!m.pending&&m.metrics?.attempts&&<details className="measurement"><summary>{m.protocol&&m.protocol+' · '}{m.meeting?m.meeting.distinct+' model đã xác nhận':actualModel(m.served)?'API báo '+m.served:'Chưa xác nhận model'} · {m.metrics.attempts.length} lượt gọi</summary>
-            <div>{m.code&&<b>{m.code} · </b>}{m.clock?.C3!=null?'Trình duyệt nhận chữ sau '+m.clock.C3+' ms. ':'Chưa đo trên trình duyệt. '}
+            {!m.pending&&m.metrics?.attempts&&<details className="measurement"><summary><Activity size={14}/>{m.meeting?m.meeting.distinct+' model đã xác nhận':'Chi tiết phản hồi'} · {m.metrics.attempts.length} lượt gọi</summary>
+            <div>{m.protocol&&m.protocol+' · '}{actualModel(m.served)?'API báo '+m.served+' · ':''}{m.code&&<b>{m.code} · </b>}{m.clock?.C3!=null?'Trình duyệt nhận chữ sau '+m.clock.C3+' ms. ':'Chưa đo trên trình duyệt. '}
             {m.clock?.C4!=null&&'Ước tính hiển thị sau '+m.clock.C4+' ms.'}
             {m.metrics.attempts.map((a:any,i:number)=><p key={i}>{a.provider} · {a.protocol} · HTTP {a.status??'chưa nhận'} · Headers {a.S2==null?'chưa đo':Math.round(a.S2-a.S1)+' ms'} · Chữ đầu {a.S4==null?'chưa đo':Math.round(a.S4-a.S1)+' ms'}</p>)}
             {m.storage==='ram'&&'Bản tạm nằm trong RAM, có thể mất khi máy chủ khởi động lại.'}</div></details>}
@@ -632,14 +674,16 @@ export default function Chat(){
             {m.error&&<div className="error" role="alert"><CircleAlert size={18}/>{m.content&&'Chưa hoàn tất · '}{m.error}</div>}
             <div className="actions">
               {m.content&&<CopyButton text={m.content}/>}
+              {m.content&&!m.pending&&<SaveText text={m.content}/>}
               {m.content&&<button className="plain" aria-label={m.star?'Bỏ lưu':'Lưu câu trả lời'} onClick={()=>{if(current.sample){const id=uuid();setThreads(ts=>[{...example,provider,time:Date.now(),sample:false,id,items:example.items.map(x=>({...x,demo:true,star:x.role==='assistant'}))},...ts]);setActive(id)}else toggleSave(i)}}><Bookmark size={18} fill={m.star?'currentColor':'none'}/></button>}
               {m.paused&&m.pending&&!busy&&<button onClick={()=>follow(current,m.pending!)}>Nối lại</button>}
-              {m.error&&(canSignIn||m.code==='OWNER_REQUIRED')&&<a href="/owner/start">Đăng nhập lại</a>}
+              {m.error&&(m.code==='OWNER_REQUIRED'||!free&&canSignIn&&session.source==='server')&&<a href="/owner/start">Đăng nhập lại</a>}
               {i===current.items.length-1&&!busy&&!m.pending&&!m.demo&&!current.sample&&<button className="plain" aria-label="Tạo lại"  onClick={()=>ask(true)}><RefreshCw size={17}/>{m.error&&'Thử lại'}</button>}
-              {m.error&&(style==='team'||council)&&!busy&&i===current.items.length-1&&<button onClick={()=>{setStyle('fast');save('style.'+provider,'fast');save('mode5','fast');notify('Đã chọn Nhanh. Bấm Thử lại để gửi.')}}>Chọn Nhanh</button>}
-              {m.error&&!m.pending&&free&&!busy&&i===current.items.length-1&&<button onClick={switchFree}>Đổi sang {backup.name}</button>}
+              {m.error&&(style==='team'||council)&&!busy&&i===current.items.length-1&&<button onClick={()=>{useFast();notify('Đã chọn Nhanh. Bấm Thử lại để gửi.')}}>Chọn Nhanh</button>}
+              {m.error&&!m.pending&&free&&!busy&&i===current.items.length-1&&<button className="tryFree" onClick={switchFree}>Đổi sang {backup.name}</button>}
               {m.error&&!free&&!busy&&i===current.items.length-1&&<button onClick={()=>show(privateMode?'private':'model')}>Đổi model</button>}
               {m.error&&!free&&!busy&&i===current.items.length-1&&<button onClick={()=>show('connection')}>Kiểm tra kết nối</button>}
+              {m.error&&!free&&!busy&&!m.pending&&i===current.items.length-1&&<button className="tryFree" onClick={()=>openQuick()}><Zap size={16}/>Mở chat miễn phí mới</button>}
               {!m.error&&m.firstMs!=null&&<small className="timing">Nhận chữ sau {(m.firstMs/1000).toFixed(1).replace('.',',')} s</small>}
             </div>
           </article>)}
@@ -657,14 +701,18 @@ export default function Chat(){
             {!free&&<><input type="file" hidden ref={pick} accept=".txt,.md,.css,.json,.py,.html,.js,.mjs,.csv,.ts,.tsx,.jsx,.yaml,.yml" onChange={e=>{void attach(e.currentTarget.files?.[0]);e.currentTarget.value=''}}/>
             <button title="Đính kèm tệp văn bản, tối đa 32 KB" aria-label="Đính kèm tệp" className="plain" onClick={()=>pick.current?.click()}><Paperclip size={21}/></button>
             <span className="divider"/></>}
-            <button disabled={busy} className="preset" onClick={()=>show('style')}>{(style==='team'||council||privateMode)?<Users size={18} className="fast-icon"/>:style==='fast'?<Zap size={18} className="fast-icon"/>:<SlidersHorizontal size={19}/>}{privateMode?'Hội đồng riêng':council?'Phản biện':labelStyle}<ChevronDown size={15}/></button>
+            <div className={dual?'modePicker':'moreStyles'}>
+            {council&&<button type="button" aria-label="Chuyển sang Nhanh" onClick={useFast} disabled={busy||waiting||loading}><Zap size={16}/>Nhanh</button>}
+            <button disabled={busy||loading||waiting} className="preset" onClick={()=>show('style')}>{(style==='team'||council||privateMode)?<Users size={18} className="fast-icon"/>:style==='fast'?<Zap size={18} className="fast-icon"/>:<SlidersHorizontal size={19}/>}{privateMode?'Hội đồng riêng':council?'Phản biện':labelStyle}<ChevronDown size={15}/></button>
+            {dual&&!council&&<button type="button" aria-label="Chuyển sang Hội đồng AI" title="Nhiều AI cùng phản biện, mất nhiều thời gian hơn" onClick={openCouncil} disabled={busy||waiting||loading}><Users size={17}/>Hội đồng</button>}
+            </div>
             {busy?<button className="send" onClick={stop} aria-label="Dừng trả lời"><Square size={16} fill="currentColor"/></button>:
             <button className="send" aria-label={lastTicket?"Nối lại luồng":"Gửi tin nhắn"} disabled={loading||waiting||!loaded} onClick={()=>{if(lastTicket&&!busy&&current){void follow(current,lastTicket);return}if(!draft.trim()&&!file){if(!session.connected)show('providers');else input.current?.focus()}else void ask()}}>{lastTicket?<RefreshCw size={19}/>:<Send size={21}/>}</button>}
           </div>
         </div>
         <div className="signature">
           {free?<button onClick={viewAPI} className="freeInfo" disabled={busy}>
-            <span>Miễn phí</span> {prov.name} có thể lưu tin. Chỉ gửi nội dung công khai.
+            <span>Miễn phí</span> {prov.name==='AI Horde'?'Máy tình nguyện xử lý.':prov.name+' có thể lưu tin.'} Chỉ gửi nội dung công khai.
           </button>:<>
           {!loading&&!session.connected&&signIn}
           {liveApp&&!loading&&!session.connected&&!canSignIn&&!linked.includes('openrouter')&&<a className="unlock" href="/openrouter/start" target="_top">Dùng OpenRouter</a>}
@@ -682,14 +730,14 @@ export default function Chat(){
         <header><h2>{free&&['connection','model'].includes(panel)?'Chat miễn phí':titles[panel]}</h2><button className="plain" aria-label="Đóng" onClick={()=>show('')}><X size={23}/></button></header>
         <div className="sheetBody">
           {['search','saved'].includes(panel)&&<label className="find"><Search size={20}/><input value={query} aria-label="Tìm tin nhắn" placeholder="Tìm tin nhắn" onChange={e=>setQuery(e.target.value)}/>{query&&<button className="plain" aria-label="Xóa tìm kiếm" onClick={()=>setQuery('')}><X size={16}/></button>}</label>}
-          {(panel==='providers'||panel==='connection'&&!free||panel==='settings'&&!free)&&<button className="entry big freePick" disabled={busy||waiting} onClick={()=>chooseProvider(kilo.id)}><Zap size={20}/><span>Chat miễn phí<small>Không cần khóa · Mở cuộc trò chuyện mới</small></span><ChevronRight size={17}/></button>}
+          {(panel==='providers'||panel==='connection'&&!free||panel==='settings'&&!free||panel==='model'&&!free)&&freeCTA}
           {free&&(panel==='model'||panel==='connection')&&<>
             {prov.models.map((id,i)=><button key={id} className={'entry big '+(model===id?'chosen':'')} disabled={busy} onClick={()=>select(id)}>
               <span>{provider==='vireonix'?modelLabel:label(id)}<small>{prov!==kilo?'Đang dùng · Miễn phí':i===0?'Tự chọn mô hình miễn phí · Mặc định':'Mô hình khác qua Kilo'}</small></span>{model===id&&<Check size={18}/>}</button>)}
             <p className="fineprint">{prov.note} <a href={prov.docs} target="_blank" rel="noreferrer">Tìm hiểu</a></p>
-            <details className="backups"><summary>Dịch vụ dự phòng</summary>
+            <details className="backups" open><summary>Dịch vụ dự phòng</summary>
               <p className="fineprint">Đổi dịch vụ sẽ mở chat mới và giữ lịch sử cũ ở đây.</p>
-              {freeChats.filter(p=>p!==prov).map(p=><button key={p.id} className="entry big" disabled={busy||waiting} onClick={()=>chooseProvider(p.id)}><Badge p={p}/><span>{p.name}<small>{p===kilo?'Tự chọn mô hình miễn phí':p.id==='horde'?'Máy của tình nguyện viên xử lý tin nhắn':'Có thể dùng tin nhắn để huấn luyện'}</small></span><ChevronRight size={17}/></button>)}
+              {freeChats.filter(p=>p!==prov).map(p=><button key={p.id} className="entry big" disabled={busy||waiting} onClick={()=>openQuick(p.id)}><Badge p={p}/><span>{p.name}<small>{p===kilo?'Tự chọn mô hình miễn phí':p.id==='horde'?'Máy của tình nguyện viên xử lý tin nhắn':'Có thể dùng tin nhắn để huấn luyện'}</small></span><ChevronRight size={17}/></button>)}
             </details>
             {access.server.includes('sakarouter')&&<button className="entry big" onClick={()=>chooseProvider('sakarouter')}><Badge p={getProvider('sakarouter')!}/><span>DeepSeek V4.1 Flash<small>SakaRouter · Khóa riêng trên Render</small></span><ChevronRight size={17}/></button>}
             <button className="entry big" onClick={()=>show('providers')}><Plug size={19}/><span>API riêng<small>Tùy chọn cho người đã có khóa</small></span><ChevronRight size={17}/></button>

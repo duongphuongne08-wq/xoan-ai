@@ -4,11 +4,11 @@
 
 Bản sửa bổ sung Hội đồng riêng cho chủ trang. Các liên kết Render dưới đây dẫn tới phiên bản đang được phát hành. Tình trạng triển khai cần xác nhận riêng.
 
-[**Mở Hội đồng AI miễn phí**](https://xoan-ai.onrender.com/?council=1) · [Sơ đồ, quy tắc và prompt](TEAM.md)
+[**Mở chat nhanh miễn phí**](https://xoan-ai.onrender.com/?free=1) · [**Hội đồng AI**](https://xoan-ai.onrender.com/?council=1) · [Sơ đồ, quy tắc và prompt](TEAM.md)
 
-Bấm biểu tượng chia sẻ để gửi cho bạn bè đường dẫn chat miễn phí. Mỗi người chỉ thấy lịch sử trên thiết bị của mình. Hội đồng gọi nhiều mô hình miễn phí qua Kilo. Chạm **Phòng họp** để xem nội dung phản biện. Chỉ gửi nội dung công khai. Hạn mức được dùng chung. Để hỏi nhanh, chạm **Phản biện** dưới ô soạn và chọn **Nhanh**. Chế độ **Nhóm 5 AI** cũ vẫn dùng một mô hình. Sau khi máy chủ đã nhận câu hỏi, có thể rời trang và mở lại bằng cùng trình duyệt trong 24 giờ. Chọn **Dừng** nếu muốn hủy. Xem điều kiện khôi phục trong [hướng dẫn nhóm](TEAM.md).
+Bấm biểu tượng chia sẻ để gửi cho bạn bè đường dẫn chat miễn phí. Mỗi người chỉ thấy lịch sử trên thiết bị của mình. Hội đồng gọi nhiều mô hình miễn phí qua Kilo. Chạm **Phòng họp** để xem nội dung phản biện. Chỉ gửi nội dung công khai. Hạn mức được dùng chung. Chat mới bằng Kilo mặc định dùng **Nhanh**. Chạm **Hội đồng** ngay dưới ô soạn khi muốn phản biện. Nếu bạn chỉ chào hoặc cảm ơn, Kilo trả lời bằng một lượt gọi. Câu hỏi tiếp theo vẫn dùng chế độ đã chọn. Chế độ **Nhóm 5 AI** cũ vẫn dùng một mô hình. Sau khi máy chủ đã nhận câu hỏi, có thể rời trang và mở lại bằng cùng trình duyệt trong 24 giờ. Chọn **Dừng** nếu muốn hủy. Xem điều kiện khôi phục trong [hướng dẫn nhóm](TEAM.md).
 
-[Chat miễn phí](https://xoan-ai.onrender.com/?free=1) bằng Safari. Gõ tin và gửi ngay. Không cần đăng nhập hay cung cấp khóa. Mặc định **Kilo Free** chọn một mô hình miễn phí. Khi có lỗi, nút **Đổi sang…** đưa tin cuối về ô soạn của cuộc trò chuyện mới. Kiểm tra nội dung rồi bấm gửi.
+[Chat miễn phí](https://xoan-ai.onrender.com/?free=1) bằng Safari. Gõ tin và gửi ngay. Không cần đăng nhập hay cung cấp khóa. Mặc định **Kilo Free** chọn một mô hình miễn phí. Bạn cũng có thể chọn LFM 3 từ trình đơn trên cùng. Nếu sau 20 giây Kilo hoặc Vireonix chưa gửi chữ đầu tiên, chat nhanh sẽ dừng chờ. Với AI Horde, thời gian này là 40 giây. Nút **Đổi sang…** đưa câu hỏi công khai cuối vào ô soạn mới. Bạn xem lại rồi tự bấm gửi. Từ dịch vụ có khóa riêng, **Mở chat miễn phí mới** luôn mở ô trống. Lịch sử cũ vẫn nằm trong thanh bên. Nút tải xuống lưu câu trả lời hoặc đoạn mã thành văn bản trên thiết bị.
 
 ### Dịch vụ dự phòng
 
@@ -112,7 +112,7 @@ Các ID gợi ý và điều kiện áp dụng được đối chiếu ngày 26/
 | [Anthropic](https://platform.claude.com/settings/keys) | `claude-sonnet-5-6` | `https://api.anthropic.com/v1/messages` | [Tài liệu](https://platform.claude.com/docs/en/build-with-claude/streaming) |
 | [Cerebras](https://cloud.cerebras.ai/) | `qwen-3.8-27b` | `https://api.cerebras.ai/v1/chat/completions` | [Tài liệu](https://inference-docs.cerebras.ai/models/overview) |
 | [Cohere](https://dashboard.cohere.com/api-keys) | `command-a-plus-05-2026` | `https://api.cohere.ai/compatibility/v1/chat/completions` | [Tài liệu](https://docs.cohere.com/docs/compatibility-api) |
-| [Cloudflare Workers AI](https://dash.cloudflare.com/profile/api-tokens) | `@cf/meta/llama-3.1-8b-instruct-fp8-fast` | `https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions` | [Tài liệu](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/) |
+| [Cloudflare Workers AI](https://dash.cloudflare.com/profile/api-tokens) | `@cf/google/gemma-4-26b-a4b-it` | `https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions` | [Tài liệu](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/) |
 | [Grok](https://console.grok.com/) | `grok-4.7` | `https://api.grok.com/v1/responses` | [Tài liệu](https://docs.grok.com/developers/quickstart) |
 | [Mistral AI](https://console.mistral.ai/api-keys) | `mistral-small-latest` | `https://api.mistral.ai/openai/v1/chat/completions` | [Tài liệu](https://docs.mistral.ai/inference/conversations/chat-completion) |
 | [Kimi · Moonshot](https://platform.kimi.ai/) | `kimi-k3.1-pro` | `https://api.moonshot.ai/v1/chat/completions` | [Tài liệu](https://www.kimi.com/en/help/kimi-api/api-overview) |

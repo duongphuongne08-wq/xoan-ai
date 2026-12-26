@@ -151,3 +151,35 @@ test('A Retry-After must never be bypassed even for a busy upstream model',async
  assert.match(events.at(-1).error,/giới hạn/)
  assert.equal(calls.length,1)
 })
+
+test('Simple greetings use one anonymous answer, without starting a council or forwarding secrets',async t=>{
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+   const body=JSON.parse(opts.body)
+   assert.equal(url,'https://ai-gateway.kilo.ai/api/v1/chat/completions')
+   assert.equal(body.model,packet.model)
+   assert.equal(opts.headers.Authorization,undefined)
+   assert.equal(opts.headers.cookie,undefined)
+   calls.push(body.messages.at(-1).content)
+   return response(body.model,'Chào bạn!')
+ })
+ for(const content of ['hi','Xin chào bạn 👋','Cảm ơn!','HELLO XOAN AI','hú b']){
+   const n=calls.length
+   const {events}=await read(await handle(request({...packet,messages:[{role:'user',content}]}),env))
+   assert.equal(events.at(-1).done,true)
+   assert.equal(events.map(e=>e.delta).join(''),'Chào bạn!')
+   assert.equal(events.some(e=>e.meeting),false)
+   assert.deepEqual(calls.slice(n),[content])
+ }
+ const bad=[{role:'user',content:'api_key=unit-test-only-12345'},{role:'assistant',content:'ok'},{role:'user',content:'hi'}]
+ assert.equal((await handle(request({...packet,messages:bad}),env)).status,400)
+ assert.equal(calls.length,5)
+})
+test('A greeting followed by a task still runs the public council',async t=>{
+ const calls=intercept(t)
+ const messages=[{role:'user',content:'Hi, hãy tính 19 + 24'}]
+ const {events}=await read(await handle(request({...packet,messages}),env))
+ assert.equal(events.at(-1).done,true)
+ assert.equal(calls.length,7)
+ assert.equal(events.filter(e=>e.meeting).at(-1).meeting.distinct,5)
+})

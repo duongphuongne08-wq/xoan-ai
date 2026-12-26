@@ -164,7 +164,7 @@ test('Anonymous chat never contacts a keyed service or forwards secrets',async t
      assert.ok(!JSON.stringify(opts).includes(key))
    }
  }
- assert.equal(calls.length,4)
+ assert.equal(calls.length,freeChats.reduce((n,p)=>n+p.models.length,0))
 })
 test('Reject rogue models, pasted keys and authentication on public routes before fetch',async t=>{
  const {freeChats}=await import('./providers.mjs')

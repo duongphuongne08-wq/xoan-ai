@@ -23,7 +23,7 @@ export const providers=Object.freeze([
  entry('anthropic','Anthropic','Cl','#b9502f','api.anthropic.com/v1','claude-sonnet-5-6 claude-haiku-5-5 claude-opus-5-6 claude-fable-5-2','platform.claude.com/settings/keys','platform.claude.com/docs/en/build-with-claude/streaming','Dùng khóa Claude API từ Claude Console.',{mode:'messages'}),
  entry('cerebras','Cerebras','Ce','#ae450e','api.cerebras.ai/v1','qwen-3.8-27b','cloud.cerebras.ai/','inference-docs.cerebras.ai/models/overview','Có gói thử cho một số mô hình. Xem hạn mức trong Cloud Console.',{tier:'trial'}),
  entry('cohere','Cohere','Co','#146659','api.cohere.ai/compatibility/v1','command-a-plus-05-2026','dashboard.cohere.com/api-keys','docs.cohere.com/docs/compatibility-api','Khóa Trial có giới hạn và chỉ dùng để thử nghiệm.',{tier:'trial',list:null}),
- entry('cloudflare','Cloudflare Workers AI','CF','#bc4d10','api.cloudflare.com/client/v4/accounts/{account}/ai/v1','@cf/meta/llama-3.1-8b-instruct-fp8-fast @cf/meta/llama-3.3-70b-instruct-fp8-fast @cf/meta/llama-3.2-3b-instruct','dash.cloudflare.com/profile/api-tokens','developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/','Dùng Account ID và token có quyền Workers AI. Hạn mức miễn phí theo ngày, một số model yêu cầu thanh toán.',{tier:'free',list:null}),
+ entry('cloudflare','Cloudflare Workers AI','CF','#bc4d10','api.cloudflare.com/client/v4/accounts/{account}/ai/v1','@cf/google/gemma-4-26b-a4b-it @cf/meta/llama-3.3-70b-instruct-fp8-fast @cf/aisingapore/gemma-sea-lion-v4-27b-it','dash.cloudflare.com/profile/api-tokens','developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/','Dùng Account ID và token có quyền Workers AI. Hạn mức miễn phí theo ngày, một số model yêu cầu thanh toán.',{tier:'free',list:null}),
  entry('grok','Grok','Gk','#344261','api.grok.com/v1','grok-4.7','console.grok.com/','docs.grok.com/developers/quickstart','Dùng khóa dự án API Grok.',{mode:'responses'}),
  entry('mistral','Mistral AI','Mi','#c04a13','api.mistral.ai/openai/v1','mistral-small-latest mistral-large-latest','console.mistral.ai/api-keys','docs.mistral.ai/inference/conversations/chat-completion','Dùng khóa có quyền gọi API. Gói Free của Studio không bao gồm lượt gọi API.',{list:null}),
  entry('kimi','Kimi · Moonshot','Ki','#26304a','api.moonshot.ai/v1','kimi-k3.1-pro kimi-k2.6','platform.kimi.ai/','www.kimi.com/en/help/kimi-api/api-overview','Dùng khóa quốc tế, tách biệt với tài khoản nội địa Trung Quốc.'),
@@ -47,7 +47,7 @@ export const providers=Object.freeze([
 ])
 // Free anonymous access is separate from all key-bearing integrations.
 export const kilo=entry('kilo','Kilo','K','#24305d','ai-gateway.kilo.ai/api/v1',
- 'kilo-auto/free prime-intellect/intellect-4:free',
+ 'kilo-auto/free liquid/lfm-3-1.7b:free prime-intellect/intellect-4:free',
  'kilo.ai/docs/gateway/authentication','kilo.ai/docs/gateway/models-and-providers',
  'Nhà cung cấp có thể lưu câu hỏi và câu trả lời để cải thiện dịch vụ. Không gửi thông tin cá nhân hay nội dung bí mật. Hạn mức miễn phí được chia sẻ theo IP.',
  {tier:'free',list:null})
@@ -67,7 +67,7 @@ export const tiers={free:'Có gói miễn phí',trial:'Có điều kiện',plan:
 export const protocolsByMode={chat:'Chat Completions',messages:'Claude Messages',ollama:'Ollama Chat',responses:'Responses',auto:'Responses · Chat Completions'}
 export const pathFor=mode=>({messages:'/messages',responses:'/responses',auto:'/responses',ollama:'/chat',chat:'/chat/completions'})[mode]
 export function secretLike(value){
- return /-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|(?:\b[A-Z0-9_]{1,80}_(?:API_KEY|SECRET|AUTH_TOKEN|PRIVATE_KEY)|password|api[_-]?key|access[_-]?token)["']?\s*[:=]\s*["']?[^\s"']{8,}|(?:sk-(?:ant-|or-)?|AIza|gsk_|hf_|nvapi-|xai-|xox[baprs]-|gh[pousr]_|github_pat_|AKIA|csk-|kilo_pat_|kilo_bot_|pplx-|vercel_ai_gateway_)[\w-]{14,}|(?:api[_-]?key|authorization|access[_-]?token)\s*[:=]\s*["']?(?:bearer\s+)?[^\s"']{12,}/i.test(value)
+ return /-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|(?:\b[A-Z0-9_]{1,80}_(?:API_KEY|SECRET|AUTH_TOKEN|PRIVATE_KEY)|password|api[_-]?key|access[_-]?token)["']?\s*[:=]\s*["']?[^\s"']{8,}|(?:hms-|sk-(?:ant-|or-)?|AIza|gsk_|hf_|nvapi-|xai-|xox[baprs]-|gh[pousr]_|github_pat_|AKIA|csk-|kilo_pat_|kilo_bot_|pplx-|vercel_ai_gateway_)[\w-]{14,}|(?:api[_-]?key|authorization|access[_-]?token)\s*[:=]\s*["']?(?:bearer\s+)?[^\s"']{12,}/i.test(value)
 }
 // The public catalog never receives any credentials, account IDs or prompts.
 export const publicCatalogs=new Map([

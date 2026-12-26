@@ -24,7 +24,7 @@ async function sessionKey(secret) {
 const scope=(req,id)=>enc.encode((id==='fosta'?'xoan-v1/':'xoan-v2/'+id+'/')+(req.headers.get('oai-authenticated-user-id')||'local'))
 const validAccount=(id,value)=>id==='cloudflare'?/^[a-f0-9]{32}$/i.test(value):value===''
 function wrongKey(id,key){
- const kind=[['anthropic',/^sk-ant-/],['openrouter',/^sk-or-/],['gemini',/^AIza/],['groq',/^gsk_/],['huggingface',/^hf_/],['nvidia',/^nvapi-/],['grok',/^xai-/],['perplexity',/^pplx-/],['cerebras',/^csk-/],['vercel',/^vercel_ai_gateway_/]].find(([,re])=>re.test(key))
+ const kind=[['hms',/^hms-/],['anthropic',/^sk-ant-/],['openrouter',/^sk-or-/],['gemini',/^AIza/],['groq',/^gsk_/],['huggingface',/^hf_/],['nvidia',/^nvapi-/],['grok',/^xai-/],['perplexity',/^pplx-/],['cerebras',/^csk-/],['vercel',/^vercel_ai_gateway_/]].find(([,re])=>re.test(key))
  return (kind&&kind[0]!==id)||/^(?:gh[pousr]_|github_pat_|xox[baprs]-|AKIA)/.test(key)
 }
 function serverKey(env,id){
@@ -77,7 +77,7 @@ export async function limitedJSON(source,limit) {
 function reason(provider,status){
  const name=provider.name
  if(freeChats.includes(provider)){
-   if(status===429)return name+' đã chạm giới hạn miễn phí dùng chung. Hãy chờ một lúc rồi thử lại.'
+   if(status===429)return name+' đã chạm giới hạn miễn phí dùng chung. Bạn có thể chờ hoặc đổi dịch vụ.'
    if(status===408)return name+' chưa trả lời kịp. Thử gửi câu ngắn hơn hoặc chọn mô hình miễn phí khác.'
    if(status===413)return 'Nội dung quá dài. Thử chia nhỏ câu hỏi.'
    return name+' chưa trả lời được. Hãy thử dịch vụ dự phòng.'
@@ -189,7 +189,10 @@ async function chat(req,p,provider,auth,probe,system,agent,council,diag=diagnost
     if(provider.id==='gemini'&&['gemini-4-neon','gemini-4-hydrogen','gemini-helium'].includes(p.model))effort=p.model==='gemini-helium'?'minimal':'low'
   }
   const sse=req.headers.get('accept')?.includes('text/event-stream')
-  const ctrl=new AbortController(),interactive=provider.id==='fosta'&&p.style==='fast'&&!agent
+  const ctrl=new AbortController()
+  const quickPublic=freeChats.includes(provider)&&p.style==='fast'&&!agent
+  const interactive=quickPublic||(provider.id==='fosta'&&p.style==='fast'&&!agent)
+  const firstSeconds=quickPublic?(provider.id==='horde'?40:20):30
   const stop=()=>ctrl.abort('STOPPED')
   req.signal?.addEventListener('abort',stop,{once:true})
   let slow,first,idle,cap,attempt,started,refused=false,served
@@ -198,15 +201,15 @@ async function chat(req,p,provider,auth,probe,system,agent,council,diag=diagnost
     req.signal?.removeEventListener('abort',stop)
   }
   const arm=()=>{
-    cap=setTimeout(()=>ctrl.abort('LIMIT_TIME'),interactive?315000:freeChats.includes(provider)?60000:120000)
+    cap=setTimeout(()=>ctrl.abort('LIMIT_TIME'),quickPublic?180000:interactive?315000:freeChats.includes(provider)?60000:120000)
     if(!interactive)return
-    slow=setTimeout(()=>diag.stage('Fosta đang phản hồi chậm. Bạn có thể chờ hoặc dừng.'),10000)
-    first=setTimeout(()=>ctrl.abort('FIRST_TIMEOUT'),30000)
+    slow=setTimeout(()=>diag.stage(provider.name+' đang phản hồi chậm. Bạn có thể chờ hoặc dừng.'),quickPublic?8000:10000)
+    first=setTimeout(()=>ctrl.abort('FIRST_TIMEOUT'),firstSeconds*1000)
   }
   const issue=e=>{
     const code=ctrl.signal.reason
-    if(code==='FIRST_TIMEOUT')return providerIssue('Fosta chưa trả lời sau 30 giây.',code,408)
-    if(code==='IDLE_TIMEOUT')return providerIssue('Fosta đã ngừng gửi chữ trong 45 giây.',code,408)
+    if(code==='FIRST_TIMEOUT')return providerIssue(provider.name+' chưa trả lời sau '+firstSeconds+' giây.',code,408)
+    if(code==='IDLE_TIMEOUT')return providerIssue(provider.name+' đã ngừng gửi chữ trong 45 giây.',code,408)
     if(code==='LIMIT_TIME')return providerIssue(provider.name+' đã chạm giới hạn thời gian toàn lượt.',code,408)
     if(ctrl.signal.aborted)return providerIssue('Đã dừng','STOPPED',408)
     if(e?.message==='budget')return providerIssue('Đã chạm giới hạn số lượt gọi.','CALL_LIMIT',429)
@@ -256,7 +259,7 @@ async function chat(req,p,provider,auth,probe,system,agent,council,diag=diagnost
     if(started===undefined){
       started=attempt.S1
       arm()
-      if(!agent&&!system)diag.stage('Đang gọi '+provider.name+' · '+(mode==='chat'?'Chat Completions':mode==='responses'?'Responses':mode))
+      if(!agent&&!system)diag.stage(quickPublic?'Đang chờ '+provider.name+' trả lời':'Đang gọi '+provider.name+' · '+(mode==='chat'?'Chat Completions':mode==='responses'?'Responses':mode))
     }
     return requestUpstream(provider,auth,pathFor(mode),ctrl.signal,body)
   }
@@ -410,6 +413,13 @@ export async function handle(req,env){
 }
 async function respond(req,p,provider,auth,env,source){
   const team=env.team,diag=env.diag||diagnostic(undefined,({team:15,council:20,privateCouncil:20,review:6})[p.style]||2)
+  // A greeting needs just one real answer. Keep subsequent requests in council mode.
+  if(p.style==='council'&&provider.id==='kilo'&&p.action==='chat'){
+    const last=Array.isArray(p.messages)&&p.messages.at(-1)?.content
+    if(typeof last==='string'&&last.length<=72&&/^(?:hi+|hey+|hello+|alo+|h[ií]|h[uú]|xin ch[aà]o|ch[aà]o|c[aả]m [ơo]n|thank you|thanks)(?: (?:bạn|b|xoan(?: ai)?|bot|ad))?[\s.!?,~👋😊❤️]*$/iu.test(last.normalize('NFC').trim())){
+      return chat(req,{...p,style:'fast'},provider,auth,false,undefined,undefined,false,diag,source)
+    }
+  }
   if(p.action==='chat'&&['team','council','privateCouncil'].includes(p.style)){
     const input=messages(p.messages)
     if(!input||!validModel(p.model)||secretLike(p.model)||input.some(m=>secretLike(m.content)||(auth&&m.content.includes(auth.key))))return fail('Kiểm tra nội dung và mô hình. Hãy bỏ khóa bí mật trước khi gửi.')
