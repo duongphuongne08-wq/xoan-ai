@@ -137,3 +137,51 @@ test('Fast path streams one request by default',async t=>{
  assert.match(await (await api({...args,style:'fast'},owner)).text(),/Bốn/)
  assert.equal(n,1)
 })
+
+test('Anonymous chat never contacts a keyed service or forwards secrets',async t=>{
+ const {freeChats}=await import('./providers.mjs')
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async (url,opt)=>{
+   calls.push([url,opt])
+   return Response.json({choices:[{message:{content:'Có 7 ngày'}}]})
+ })
+ for(const provider of freeChats){
+   const id=provider.id
+   const r=await api({action:'session',provider:id},owner)
+   assert.equal((await r.json()).source,'free')
+   assert.equal(r.headers.get('set-cookie'),null)
+   for(const model of provider.models){
+     const reply=await api({...args,provider:id,model,style:'fast',baseURL:'https://test.invalid',protocol:'responses'},owner,'xoan_key_openrouter=ignored')
+     assert.equal(reply.status,200)
+     assert.match(await reply.text(),/Có 7 ngày/)
+     const [url,opts]=calls.at(-1)
+     assert.equal(url,provider.base+'/chat/completions')
+     assert.equal(opts.headers.Authorization,undefined)
+     assert.equal(opts.headers['x-api-key'],undefined)
+     assert.equal(opts.headers.cookie,undefined)
+     assert.equal(opts.redirect,'error')
+     assert.equal(JSON.parse(opts.body).model,model)
+     assert.ok(!JSON.stringify(opts).includes(key))
+   }
+ }
+ assert.equal(calls.length,4)
+})
+test('Reject rogue models, pasted keys and authentication on public routes before fetch',async t=>{
+ const {freeChats}=await import('./providers.mjs')
+ const mock=t.mock.method(globalThis,'fetch',async()=>{throw Error()})
+ for(const provider of freeChats){
+   const data={...args,provider:provider.id,model:provider.models[0]}
+   for(const update of [{model:'openai/gpt-5'},{action:'connect',key},{key},{messages:[{role:'user',content:key}]},{model:'stranger:free',style:'review'}]){
+     const r=await api({...data,...update},owner)
+     assert.equal(r.status,400)
+   }
+ }
+ assert.equal(mock.mock.callCount(),0)
+})
+test('Free request limit never triggers cross-service retries or billing prompts',async t=>{
+ const mock=t.mock.method(globalThis,'fetch',async()=>new Response('limit',{status:429}))
+ const r=await api({...args,provider:'kilo',model:'kilo-auto/free'},owner)
+ assert.equal(r.status,429)
+ assert.match((await r.json()).error,/giới hạn miễn phí/)
+ assert.equal(mock.mock.callCount(),1)
+})

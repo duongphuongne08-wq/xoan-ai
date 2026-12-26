@@ -1,23 +1,31 @@
 # XOAN AI · By Phương Xoăn
 
-Trò chuyện văn bản với 30 nhà cung cấp API. Chọn một dịch vụ để bắt đầu. Các khóa cấu hình trên Render chỉ khả dụng sau khi chủ trang xác nhận danh tính.
+[Chat miễn phí](https://xoan-ai.onrender.com/?free=1) bằng Safari. Gõ tin và gửi ngay. Không cần đăng nhập hay cung cấp khóa. Mặc định **Kilo Free** chọn một mô hình miễn phí. Khi có lỗi, nút **Đổi sang…** đưa tin cuối về ô soạn của cuộc trò chuyện mới. Kiểm tra nội dung rồi bấm gửi.
 
-## Dùng ngay trên iPhone
+### Dịch vụ dự phòng
+
+Chạm tên mô hình ở đầu màn hình rồi mở **Dịch vụ dự phòng**. [Kilo](https://kilo.ai/docs/gateway/authentication), [AI Horde](https://haidra-org.github.io/AI-Horde/tutorial/first_chat_completion/) và [Vireonix](https://vireonix.ai/docs) hỗ trợ kết nối công khai. Hạn mức và thời gian chờ thay đổi. Kilo có giới hạn chung theo IP. AI Horde phụ thuộc máy tình nguyện và độ dài phản hồi. Tài khoản, cookie và khóa cá nhân không được gửi đến các dịch vụ này.
+
+Chỉ gửi nội dung có thể công khai. [Kilo](https://kilo.ai/docs/gateway/models-and-providers) và [Vireonix](https://vireonix.ai/privacy) có thể lưu nội dung phục vụ huấn luyện. Máy tình nguyện AI Horde có thể đọc tin nhắn được xử lý. Chế độ miễn phí chỉ nhận văn bản. Mỗi dịch vụ có cuộc trò chuyện riêng. Không tự chuyển hội thoại hay chuyển sang mô hình trả phí.
+
+## Kết nối API riêng nếu cần
+
+Vào **API riêng** để dùng một trong 30 nhà cung cấp có khóa. Các khóa cấu hình trên Render chỉ khả dụng sau khi chủ trang xác nhận danh tính.
 
 **Chủ trang** mở [XOAN AI trên Render](https://xoan-ai.onrender.com/owner/start) trong Safari. Xác nhận bằng tài khoản ChatGPT đã được cấp quyền trên trang riêng của XOAN AI. Trình duyệt nhớ phiên tối đa 30 ngày. Đăng xuất trong Cài đặt. Lịch sử được lưu riêng trong từng trình duyệt, hãy xóa lịch sử khi dùng thiết bị chung.
 
-**Không cần dán khóa** khi dùng OpenRouter. Chọn **Chọn API → Dùng OpenRouter** rồi đăng nhập, xem hạn mức và cấp quyền bên OpenRouter. Ứng dụng nhận khóa qua [OAuth PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth), bắt đầu với `openrouter/free` và lưu phiên mã hóa HttpOnly tối đa 30 ngày trên trình duyệt đó. Muốn thu hồi quyền, ngắt kết nối rồi xóa khóa trên OpenRouter. Nếu chuyển sang mô hình trả phí, dịch vụ có thể trừ tiền theo mức sử dụng.
+**Không cần dán khóa** khi dùng OpenRouter. Chọn **API riêng → OpenRouter → Dùng OpenRouter** rồi đăng nhập, xem hạn mức và cấp quyền bên OpenRouter. Ứng dụng nhận khóa qua [OAuth PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth), bắt đầu với `openrouter/free` và lưu phiên mã hóa HttpOnly tối đa 30 ngày trên trình duyệt đó. Muốn thu hồi quyền, ngắt kết nối rồi xóa khóa trên OpenRouter. Nếu chuyển sang mô hình trả phí, dịch vụ có thể trừ tiền theo mức sử dụng.
 
 **Nhanh** truyền câu trả lời trực tiếp từ API. **Kiểm tra kỹ** dùng [LangChain.js](https://github.com/langchain-ai/langchainjs) để tạo chỉ dẫn và [LangGraph.js](https://github.com/langchain-ai/langgraphjs) để điều phối cùng mô hình qua các bước soạn, chấm, sửa và chấm lại. Tối đa hai lần sửa. Thông thường mất 2–6 lượt xử lý và có thể tốn thêm phí. Điểm do chính mô hình tự chấm, có thể sai. Nội dung quá dài hoặc lần kiểm tra bị lỗi sẽ có cảnh báo. Không có tìm kiếm web tự động.
 
 ## Nhập khóa tạm thời nếu cần
 
-1. Mở XOAN AI bằng Safari, chạm **Chọn API** dưới ô chat. Đang có khóa thì chạm tên nhà cung cấp rồi chọn **Đổi API**.
+1. Mở XOAN AI bằng Safari, chạm **API riêng** trong thanh bên. Đang có khóa thì chạm tên nhà cung cấp rồi chọn **Đổi API**.
 2. Chọn **Miễn phí** để xem các nhà cung cấp có hạn mức miễn phí cho một số mô hình. Mục **Dùng thử** có điều kiện riêng. Xem bảng giá tại trang của nhà cung cấp trước khi dùng.
 3. Để bắt đầu, chọn **OpenRouter** và giữ **OpenRouter Free**. Chạm **Lấy khóa**, tạo khóa cá nhân giới hạn chi tiêu, quay lại và dán vào ô **Khóa API**. Không gửi khóa qua tin nhắn. OpenRouter chọn một mô hình miễn phí cho từng yêu cầu. Danh sách có thể thay đổi.
 4. Bấm **Kết nối**, sau đó **Thử mô hình**. Nút thử gửi một yêu cầu ngắn, có thể tính phí. Khi có kết quả, chọn **Vào trò chuyện**. Muốn đổi mô hình, chạm tên ở đầu màn hình. Có thể tìm chính xác bằng ID. Đồng bộ danh sách không đảm bảo tài khoản có quyền sử dụng từng mô hình.
 5. Đối với [Google Gemini](https://aistudio.google.com/docs/pricing), Helium có hạn mức miễn phí. Chỉ chọn Gemini 4 Neon nếu đã có dự án API trả phí. Groq có thể thử GPT-OSS 20B. Với Cloudflare, thêm Account ID 32 ký tự và token giới hạn quyền Workers AI.
-6. Nếu đã dùng Fosta, mở lại chat cũ sẽ chọn đúng Fosta. Nếu mất phiên, vào **Kết nối API → Fosta**. Chuyển nhà cung cấp luôn mở chat mới. Mở lịch sử để quay lại. Mỗi nhà cung cấp ghi nhớ một mô hình đã chọn trên trình duyệt.
+6. Nếu đã dùng Fosta, mở lại chat cũ sẽ chọn đúng Fosta. Nếu mất phiên, vào **Kết nối API → Fosta**. Chuyển nhà cung cấp mở chat mới. Mở lịch sử để quay lại. Mỗi nhà cung cấp ghi nhớ một mô hình đã chọn trên trình duyệt.
 7. Để thoát, chạm tên API dưới ô nhập, chọn **Ngắt kết nối** cho từng khóa. Xóa lịch sử riêng ở **Cài đặt** nếu dùng thiết bị chung.
 
 ## Phạm vi và kiểm tra
@@ -26,7 +34,7 @@ Trò chuyện văn bản với 30 nhà cung cấp API. Chọn một dịch vụ 
 - Đồng bộ cần API hỗ trợ liệt kê mô hình. Bảy danh mục công khai có bản lưu ID ngày 26/12/2026. Nếu không đồng bộ được, chọn mô hình có sẵn hoặc nhập ID trong ô tìm kiếm. Danh mục có thể chứa các mô hình hết hạn hoặc không hỗ trợ chat.
 - Khóa đi qua máy chủ XOAN AI tới đúng dịch vụ đã chọn. Khóa được mã hóa trong cookie HttpOnly riêng, thời hạn 12 giờ. Dịch vụ trung gian có thể chuyển tiếp nội dung đến bên vận hành mô hình. Lịch sử và tệp nằm trong trình duyệt, tối đa 100 hội thoại. Không nhập thông tin nhạy cảm. Chức năng phát hiện khóa dán nhầm chỉ nhận biết một số định dạng.
 - 401 thường cần kiểm tra khóa. 402 liên quan đến số dư. 403 có thể do quyền truy cập hoặc khu vực. 404 nên kiểm tra ID mô hình. 429 báo chạm hạn mức. Ứng dụng không tự chuyển sang nhà cung cấp khác khi gặp lỗi.
-- Kiểm thử giao thức sử dụng dữ liệu mô phỏng. Danh sách API bên dưới ghi rõ nơi tạo khóa và điểm gửi yêu cầu. Chưa xác nhận chat bằng khóa cá nhân. Không có khóa trong mã nguồn.
+- Kiểm thử giao thức sử dụng dữ liệu mô phỏng. Danh sách API bên dưới ghi rõ nơi tạo khóa và điểm gửi yêu cầu. Các dịch vụ yêu cầu khóa riêng cần được thử bằng tài khoản có quyền. Không có khóa trong mã nguồn.
 
 ## Triển khai Node.js và Render
 

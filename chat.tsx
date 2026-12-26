@@ -8,17 +8,18 @@ import {
   CircleAlert, FileCode2, MessagesSquare, Pencil, Monitor, CheckCircle2, Ellipsis, Link2, Zap
 } from 'lucide-react'
 import {label,demoQuery,demoAnswer,validModel} from './models.mjs'
-import {getProvider,secretLike,protocolsByMode,providers} from './providers.mjs'
+import {getProvider,secretLike,protocolsByMode,providers,kilo,freeChats,isFreeChat} from './providers.mjs'
 import {Providers,Models,Badge} from './choices'
 
 type FileData={name:string,text:string}
 type Message={role:'user'|'assistant',content:string,model?:string,file?:FileData,star?:boolean,review?:string,error?:string,firstMs?:number}
 type Conversation={id:string,title:string,time:number,provider?:string,items:Message[],sample?:boolean}
 type Panel=''|'providers'|'model'|'style'|'connection'|'search'|'saved'|'ideas'|'settings'|'delete'|'rename'|'menu'|'clear'
-type Session={connected:boolean,source?:'session'|'server',models:string[],listed?:boolean,deferred?:boolean}
+type Session={connected:boolean,source?:'session'|'server'|'free',models:string[],listed?:boolean,deferred?:boolean}
 function savedModel(id:string){
   const p=getProvider(id)!
   const value=read('model.'+id,id==='fosta'?read('model',''):'')
+  if(isFreeChat(id)&&!p.models.includes(value))return p.models[0]
   return validModel(value)&&!secretLike(value)?value:p.models[0]
 }
 const styles=[['fast','Nhanh','Dùng tối đa 12 tin gần nhất. Giảm suy luận cho các mô hình có hỗ trợ.'],['normal','Cân bằng','Mức suy luận mặc định, tối đa 32 tin gần nhất.'],['brief','Ngắn gọn','Ưu tiên câu trả lời ngắn'],['detail','Chi tiết','Giải thích từng bước, kèm ví dụ'],['review','Kiểm tra kỹ','Cùng mô hình soạn, tự chấm và sửa tối đa 2 lần. Dùng 2–6 lượt xử lý, có thể chậm và tốn phí hơn.']]
@@ -81,6 +82,7 @@ function CodeBox({children}:any){
 }
 const mdWidgets={pre:CodeBox,img:({alt}:any)=><span>{alt||'Hình ảnh'}</span>,a:({href,children}:any)=>/^https?:\/\//i.test(href||'')?<a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>:<span>{children}</span>,table:({children}:any)=><div className="tablebox"><table>{children}</table></div>}
 const titles:Record<string,string>={model:'Chọn mô hình',style:'Cách trả lời',providers:'Chọn API',connection:'Kết nối API',search:'Tìm cuộc trò chuyện',saved:'Tin nhắn đã lưu',ideas:'Thư viện câu hỏi',settings:'Cài đặt',clear:'Xóa toàn bộ lịch sử?',delete:'Xóa cuộc trò chuyện?',rename:'Đổi tên',menu:'Cuộc trò chuyện'}
+const openSession=(id:string):Session=>({connected:true,source:'free',models:getProvider(id)!.models})
 const emptySession:Session={connected:false,models:[]}
 const RichText=React.memo(function RichText({text,live}:{text:string,live:boolean}){
   return <div className="markdown">{live&&text.length>6500?<div className="live-text">{text}</div>:<Markdown skipHtml remarkPlugins={[gfm]} components={mdWidgets}>{text}</Markdown>}</div>
@@ -112,9 +114,12 @@ export default function Chat(){
   const [loaded,init]=useState(false),[threads,setThreads]=useState<Conversation[]>([])
   const [active,setActive]=useState(''),[draft,setDraft]=useState(''),[file,setFile]=useState<FileData>()
   const [left,setLeft]=useState(false),[fold,setFold]=useState(false),[panel,setPanel]=useState<Panel>(''),[query,setQuery]=useState('')
-  const [provider,setProvider]=useState('openrouter'),[linked,setLinked]=useState<string[]>([])
+  const [provider,setProvider]=useState('kilo'),[linked,setLinked]=useState<string[]>([])
   const prov=getProvider(provider)!
-  const [model,setModel]=useState('openrouter/free'),[style,setStyle]=useState('fast'),[protocol,setProtocol]=useState('auto')
+  const free=isFreeChat(provider)
+  const [model,setModel]=useState('kilo-auto/free'),[style,setStyle]=useState('fast'),[protocol,setProtocol]=useState('auto')
+  const modelLabel=provider==='vireonix'?'Vireonix Free':label(model)
+  const backup=freeChats[(freeChats.indexOf(prov)+1)%freeChats.length]
   const [theme,setTheme]=useState('light'),[busy,setBusy]=useState(false),[waiting,setWait]=useState(false),[loading,setLoading]=useState(true)
   const [upstreamReady,setUpstreamReady]=useState(false)
   const [stage,setStage]=useState('')
@@ -137,7 +142,7 @@ export default function Chat(){
   const modal=useRef<HTMLDialogElement>(null),notifyTimer=useRef<any>(null)
   const current=active==='sample'?example:threads.find(x=>x.id===active)
   const selected=threads.find(x=>x.id===focusId)
-  const viewAPI=()=>show(session.connected?'connection':'providers')
+  const viewAPI=()=>show(free?'model':session.connected?'connection':'providers')
   async function connections(){
     const j=await (await api({action:'connections'})).json() as {active:string[],server:string[],preferred?:string,owner:boolean,login:boolean}
     setLinked(j.active)
@@ -146,14 +151,19 @@ export default function Chat(){
   }
   function chooseProvider(next:string,fromHistory=false){
     if(!getProvider(next))return
-    if(!fromHistory)save('chosenByUser',true)
+    init(true)
+    if(!fromHistory){
+      save('chosenByUser',true)
+      save('preferFree',isFreeChat(next))
+      if(isFreeChat(next)){setFile(undefined);setStyle('fast')}
+    }
     if(next!==provider){
       if(!fromHistory&&current){setActive('');setDraft('');setFile(undefined)}
       setProvider(next);setModel(savedModel(next));setSession(emptySession);setPassed([])
       setLoading(true);chatRoutes.current.clear()
       void configure('session',undefined,next)
     }
-    if(!fromHistory)show(access.server.includes(next)?'':'connection')
+    if(!fromHistory)show(isFreeChat(next)||access.server.includes(next)?'':'connection')
   }
   async function loadModels(){
     if(session.connected){await configure('refresh');return}
@@ -178,11 +188,19 @@ export default function Chat(){
     setLeft(false);show('');stick.current=true
     requestAnimationFrame(()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight})
   }
-  function start(){jump('');setDraft('');setFile(undefined);input.current?.focus()}
+  function start(){
+    jump('');setDraft('');setFile(undefined)
+    if(!session.connected&&!loading&&!waiting)chooseProvider(kilo.id)
+    input.current?.focus()
+  }
   function seed(s:string){if(active==='sample')jump('');show('');setDraft(s);input.current?.focus()}
   async function configure(action:string,key?:string,id=provider,account=''){
     const name=getProvider(id)!.name
     const version=++catalogVersion.current
+    if(isFreeChat(id)){
+      setSession(openSession(id));setWait(false);setLoading(false);setAlert('')
+      return
+    }
     setWait(true);setAlert('')
     try{
       const r=await api({action,key,provider:id,account,quick:action==='session'}),j=await r.json() as Session
@@ -199,6 +217,7 @@ export default function Chat(){
       if(action==='disconnect'){setSession(emptySession);setPassed([]);show('');notify('Đã ngắt kết nối');return}
       setSession(j)
       if(action==='connect'){
+        save('preferFree',false)
         if(pass.current)pass.current.value=''
         setPassed([]);setReveal(false)
         setAlert('Đã lưu khóa '+name+' trong phiên này. Bấm Thử mô hình để xác nhận quyền chat.')
@@ -211,28 +230,40 @@ export default function Chat(){
   }
   useEffect(()=>{
     setLiveApp(location.origin==='https://xoan-ai.onrender.com')
-    const linkedProvider=new URLSearchParams(location.search).get('connected')
+    const params=new URLSearchParams(location.search)
+    const linkedProvider=params.get('connected')
+    const requested=params.get('free')
+    const forceFree=requested==='1'||isFreeChat(requested)
+    if(forceFree){save('preferFree',true);window.history.replaceState(null,'','/')}
     if(linkedProvider){
       window.history.replaceState(null,'','/')
       if(linkedProvider==='failed')notify('Chưa kết nối OpenRouter. Bạn có thể thử lại.')
     }
     const saved=read('threads',[])
     setThreads(Array.isArray(saved)?saved:[])
-    const old=read('provider',read('model','')||saved?.length?'fosta':'openrouter')
-    const id=getProvider(old)?old:'openrouter'
-    setProvider(id);setTheme(read('theme','light'));setModel(savedModel(id));setStyle(read('replyStyle', ['detail','brief'].includes(read('style',''))?read('style',''):'fast'));setProtocol(read('protocol','auto'))
-    init(true)
+    const old=read('provider','')
+    const wasFree=isFreeChat(old)
+    setTheme(read('theme','light'));setProtocol(read('protocol','auto'))
+    const previousStyle=read('replyStyle',['detail','brief'].includes(read('style',''))?read('style',''):'fast')
+    const pickFree=()=>{
+      const activeFree=forceFree?(getProvider(requested)?.id||kilo.id):wasFree?old:kilo.id
+      setProvider(activeFree);setModel(forceFree?getProvider(activeFree)!.models[0]:savedModel(activeFree))
+      setStyle(forceFree||!wasFree?'fast':previousStyle)
+      setSession(openSession(activeFree));setWait(false);setLoading(false);init(true)
+    }
     const version=++catalogVersion.current
     let live=true
+    if(forceFree)pickFree()
     void connections().then(j=>{
-      if(!live||version!==catalogVersion.current)return
-      const preferred=j.preferred&&getProvider(j.preferred)?j.preferred:id
+      if(!live||version!==catalogVersion.current||forceFree)return
       const newLogin=linkedProvider==='openrouter'&&j.active.includes('openrouter')
-      const next=newLogin?'openrouter':j.server.length?(j.server.includes(old)&&read('chosenByUser',false)?old:preferred):j.active.includes(id)?id:preferred
-      setProvider(next);setModel(newLogin?'openrouter/free':savedModel(next))
-      if(newLogin)notify('Đã kết nối OpenRouter · Mô hình miễn phí')
+      if(!newLogin&&(!j.active.length||read('preferFree',false)||linkedProvider==='failed')){pickFree();return}
+      const preferred=j.preferred&&getProvider(j.preferred)?j.preferred:j.active[0]
+      const next=newLogin?'openrouter':j.server.length?(j.server.includes(old)&&read('chosenByUser',false)?old:preferred):j.active.includes(old)?old:preferred
+      setProvider(next);setModel(newLogin?'openrouter/free':savedModel(next));setStyle(newLogin?'fast':previousStyle);init(true)
+      if(newLogin){save('preferFree',false);notify('Đã kết nối OpenRouter · Mô hình miễn phí')}
       void configure('session',undefined,next)
-    }).catch(()=>{if(live&&version===catalogVersion.current)void configure('session',undefined,id)})
+    }).catch(()=>{if(live&&version===catalogVersion.current&&!forceFree)pickFree()})
     const keys=(e:KeyboardEvent)=>{
       if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();show('search')}
       if(e.key==='Escape')setLeft(false)
@@ -267,11 +298,19 @@ export default function Chat(){
     if(selected==='chat')chatRoutes.current.set(model,Date.now()+10*60*1000)
     else chatRoutes.current.delete(model)
   }
+  function switchFree(){
+    const last=current?.items.at(-2)
+    const text=draft||(last?.role==='user'?last.content:'')
+    chooseProvider(backup.id)
+    setDraft(text)
+    notify('Đã chuyển sang '+backup.name+'. Kiểm tra lại tin nhắn rồi bấm Gửi.')
+  }
   async function ask(retry=false){
     if(run.current||busy||waiting||loading||(!retry&&!draft.trim()&&!file))return
     if(!session.connected){show('connection');return}
     if(secretLike(draft+(file?.text||''))){notify('Hãy bỏ khóa bí mật khỏi nội dung trước khi gửi.');return}
     if(current&&!current.sample&&(current.provider||'fosta')!==provider){notify('Hãy mở chat mới khi đổi API.');return}
+    if(free&&file){notify('Hãy gỡ tệp trước khi chat miễn phí.');return}
     const previous=current?.items||[]
     const msg:Message={role:'user',content:draft.trim()||'Tóm tắt nội dung của tệp này.',file}
     const history=retry?previous.slice(0,-1):[...previous,msg]
@@ -321,7 +360,7 @@ export default function Chat(){
   }
   const select=(id:string)=>{setModel(id);show(session.connected?'':'connection')}
   const chatRow=(t:Conversation)=><div className={'chatrow '+(active===t.id?'active':'')} key={t.id}><button onClick={()=>jump(t.id)}><MessageSquare size={17}/><span>{t.title}</span></button><button aria-label={'Tùy chọn '+t.title} onClick={()=>{target(t.id);setNewName(t.title);show('menu')}}><Ellipsis size={18}/></button></div>
-  const connectLabel=session.connected?(passed.includes(model)?'Đã phản hồi':session.source==='server'?'Đã cấu hình trên Render':'Đã lưu khóa'):'Kết nối API'
+  const connectLabel=free?'Miễn phí · Không cần khóa':session.connected?(passed.includes(model)?'Đã phản hồi':session.source==='server'?'Đã cấu hình trên Render':'Đã lưu khóa'):'Kết nối API'
   const accountInput=useRef<HTMLInputElement>(null)
   return <div className={'app '+(fold?'fold ':'')+(left?'opened ':'')+(current?'onchat ':'')} data-theme={theme}>
     {left&&<button className="back" onClick={()=>setLeft(false)} aria-label="Đóng thanh bên"/>}
@@ -335,7 +374,7 @@ export default function Chat(){
       </nav>
       <div className="history"><h3>Gần đây</h3>{threads.length?threads.map(chatRow):<div className="emptyHist">Chưa có cuộc trò chuyện nào.</div>}</div>
       <div className="sidefoot">
-        <button onClick={()=>show('providers')} disabled={busy||waiting} className="connectrow"><Plug/>Chọn API<small>{providers.length}</small></button>
+        <button onClick={()=>show('providers')} disabled={busy||waiting} className="connectrow"><Plug/>API riêng<ChevronRight size={16}/></button>
         <button className="user" onClick={()=>show('settings')}><span className="avatar">P</span><div>Phương Xoăn<small>Không gian cá nhân</small></div><Settings2/></button>
       </div>
     </aside>
@@ -343,7 +382,7 @@ export default function Chat(){
       <header className="top">
         <button className="plain mobile" aria-label="Mở thanh bên" onClick={()=>setLeft(true)}><Menu size={25}/></button>
         {fold&&<button className="plain desk" aria-label="Mở thanh bên" onClick={()=>setFold(false)}><PanelLeft size={20}/></button>}
-        <button className="model" disabled={busy||waiting} onClick={()=>show('model')}><span>{label(model)}</span><ChevronDown size={17} strokeWidth={2.4}/></button>
+        <button className="model" disabled={busy||waiting||loading} onClick={()=>show('model')}><span>{modelLabel}</span><ChevronDown size={17} strokeWidth={2.4}/></button>
         <div className="right">
           <button aria-label="Đổi giao diện" className="plain desk" onClick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='dark'?<Sun size={20}/>:<Moon size={19}/>}</button>
           <button className="plain create" onClick={start} aria-label="Cuộc trò chuyện mới"><SquarePen size={22}/></button>
@@ -353,7 +392,7 @@ export default function Chat(){
       {!current?<div className="intro">
         <div className="heroIcon"><Logo/></div>
         <h1>Chào <span>Phương!</span></h1>
-        <p>Hôm nay mình giúp gì cho bạn?</p>
+        <p>{free?'Nhắn ngay, không cần đăng nhập.':'Hôm nay mình giúp gì cho bạn?'}</p>
         <div className="cards">{cards.map(({icon:I,name,color,starter})=><button key={name} onClick={()=>seed(starter)}><I color={color} strokeWidth={1.9}/>{name}</button>)}</div>
       </div>:<div className="conversation" ref={scroll} onScroll={e=>{const el=e.currentTarget;stick.current=el.scrollHeight-el.scrollTop-el.clientHeight<110}}>
         <div className="messages" aria-live="polite">
@@ -368,7 +407,8 @@ export default function Chat(){
               {m.content&&<CopyButton text={m.content}/>}
               {m.content&&<button className="plain" aria-label={m.star?'Bỏ lưu':'Lưu câu trả lời'} onClick={()=>{if(current.sample){const id=uuid();setThreads(ts=>[{...example,provider,time:Date.now(),sample:false,id,items:example.items.map(x=>({...x,star:x.role==='assistant'}))},...ts]);setActive(id)}else toggleSave(i)}}><Bookmark size={18} fill={m.star?'currentColor':'none'}/></button>}
               {i===current.items.length-1&&!busy&&<button className="plain" aria-label="Tạo lại" onClick={()=>ask(true)}><RefreshCw size={17}/>{m.error&&'Thử lại'}</button>}
-              {m.error&&<button onClick={()=>show('connection')}>Kiểm tra kết nối</button>}
+              {m.error&&free&&!busy&&i===current.items.length-1&&<button onClick={switchFree}>Đổi sang {backup.name}</button>}
+              {m.error&&!free&&<button onClick={()=>show('connection')}>Kiểm tra kết nối</button>}
               {!m.error&&m.firstMs!=null&&<small className="timing">Chữ đầu sau {(m.firstMs/1000).toFixed(1).replace('.',',')} s</small>}
             </div>
           </article>)}
@@ -379,39 +419,54 @@ export default function Chat(){
           {file&&<div className="file"><FileCode2 size={18}/><span>{file.name}</span><button className="plain" onClick={()=>setFile(undefined)} aria-label="Gỡ tệp"><X size={17}/></button></div>}
           <textarea ref={input} rows={1} maxLength={14000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Nhắn cho XOAN AI…" aria-label="Tin nhắn" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();void ask()}}}/>
           <div className="tools">
-            <input type="file" hidden ref={pick} accept=".txt,.md,.css,.json,.py,.html,.js,.mjs,.csv,.ts,.tsx,.jsx,.yaml,.yml" onChange={e=>{void attach(e.currentTarget.files?.[0]);e.currentTarget.value=''}}/>
+            {!free&&<><input type="file" hidden ref={pick} accept=".txt,.md,.css,.json,.py,.html,.js,.mjs,.csv,.ts,.tsx,.jsx,.yaml,.yml" onChange={e=>{void attach(e.currentTarget.files?.[0]);e.currentTarget.value=''}}/>
             <button title="Đính kèm tệp văn bản, tối đa 32 KB" aria-label="Đính kèm tệp" className="plain" onClick={()=>pick.current?.click()}><Paperclip size={21}/></button>
-            <span className="divider"/>
+            <span className="divider"/></>}
             <button disabled={busy} className="preset" onClick={()=>show('style')}>{style==='fast'?<Zap size={18} className="fast-icon"/>:<SlidersHorizontal size={19}/>}{labelStyle}<ChevronDown size={15}/></button>
             {busy?<button className="send" onClick={()=>run.current?.abort()} aria-label="Dừng trả lời"><Square size={16} fill="currentColor"/></button>:
             <button className="send" aria-label="Gửi tin nhắn" disabled={loading||waiting} onClick={()=>{if(!draft.trim()&&!file){if(!session.connected)show('providers');else input.current?.focus()}else void ask()}}><Send size={21}/></button>}
           </div>
         </div>
         <div className="signature">
+          {free?<button onClick={viewAPI} className="freeInfo" disabled={busy}>
+            <span>Miễn phí</span> {prov.name} có thể lưu tin. Chỉ gửi nội dung công khai.
+          </button>:<>
           {!loading&&!session.connected&&signIn}
           {liveApp&&!loading&&!session.connected&&!canSignIn&&!linked.includes('openrouter')&&<a className="unlock" href="/openrouter/start" target="_top">Dùng OpenRouter</a>}
           <button disabled={busy||waiting} onClick={viewAPI} className={session.connected?'online':'invite'}>
             {session.connected?<><Plug size={15}/>{prov.name}{session.source==='server'&&<span className="count">Render</span>}<ChevronDown size={15}/></>:<><Plug size={15}/>{canSignIn||access.owner?'Chọn API':'Kết nối API'}<span className="count">{providers.length}</span></>}
           </button>
+          </>}
         </div>
       </section>
     </main>
     {note&&<div role="status" className="notice">{note}</div>}
-    <dialog ref={modal} aria-label={titles[panel]} onCancel={e=>{e.preventDefault();show('')}} onClick={e=>{if(e.target===modal.current)show('')}}>
+    <dialog ref={modal} aria-label={free&&['connection','model'].includes(panel)?'Chat miễn phí':titles[panel]} onCancel={e=>{e.preventDefault();show('')}} onClick={e=>{if(e.target===modal.current)show('')}}>
       <section className="sheet" key={panel}>
         <div className="handle"/>
-        <header><h2>{titles[panel]}</h2><button className="plain" aria-label="Đóng" onClick={()=>show('')}><X size={23}/></button></header>
+        <header><h2>{free&&['connection','model'].includes(panel)?'Chat miễn phí':titles[panel]}</h2><button className="plain" aria-label="Đóng" onClick={()=>show('')}><X size={23}/></button></header>
         <div className="sheetBody">
           {['search','saved'].includes(panel)&&<label className="find"><Search size={20}/><input value={query} placeholder="Tìm tin nhắn" onChange={e=>setQuery(e.target.value)}/>{query&&<button className="plain" onClick={()=>setQuery('')}><X size={16}/></button>}</label>}
-          {(panel==='providers'||panel==='connection'||panel==='settings')&&canSignIn&&<div className="gate">{signIn}<small>Dùng khóa trên Render sau khi xác nhận tài khoản của Phương.</small></div>}
-          {(panel==='providers'||panel==='connection'&&provider==='openrouter')&&liveApp&&!linked.includes('openrouter')&&<div className="gate"><a href="/openrouter/start" target="_top" className="unlock">Dùng OpenRouter</a><small>Đăng nhập và cấp quyền một lần. Bắt đầu với mô hình miễn phí. Phiên mã hóa 30 ngày.</small></div>}
+          {(panel==='providers'||panel==='connection'&&!free||panel==='settings'&&!free)&&<button className="entry big freePick" disabled={busy||waiting} onClick={()=>chooseProvider(kilo.id)}><Zap size={20}/><span>Chat miễn phí<small>Không cần khóa · Mở cuộc trò chuyện mới</small></span><ChevronRight size={17}/></button>}
+          {free&&(panel==='model'||panel==='connection')&&<>
+            {prov.models.map((id,i)=><button key={id} className={'entry big '+(model===id?'chosen':'')} disabled={busy} onClick={()=>select(id)}>
+              <span>{provider==='vireonix'?modelLabel:label(id)}<small>{prov!==kilo?'Đang dùng · Miễn phí':i===0?'Tự chọn mô hình miễn phí · Mặc định':'Mô hình khác qua Kilo'}</small></span>{model===id&&<Check size={18}/>}</button>)}
+            <p className="fineprint">{prov.note} <a href={prov.docs} target="_blank" rel="noreferrer">Tìm hiểu</a></p>
+            <details className="backups"><summary>Dịch vụ dự phòng</summary>
+              <p className="fineprint">Đổi dịch vụ sẽ mở chat mới và giữ lịch sử cũ ở đây.</p>
+              {freeChats.filter(p=>p!==prov).map(p=><button key={p.id} className="entry big" disabled={busy||waiting} onClick={()=>chooseProvider(p.id)}><Badge p={p}/><span>{p.name}<small>{p===kilo?'Tự chọn mô hình miễn phí':p.id==='horde'?'Máy của tình nguyện viên xử lý tin nhắn':'Có thể dùng tin nhắn để huấn luyện'}</small></span><ChevronRight size={17}/></button>)}
+            </details>
+            <button className="entry big" onClick={()=>show('providers')}><Plug size={19}/><span>API riêng<small>Tùy chọn cho người đã có khóa</small></span><ChevronRight size={17}/></button>
+          </>}
+          {(panel==='providers'||panel==='connection'&&!free||panel==='settings')&&canSignIn&&<div className="gate">{signIn}<small>Dùng khóa trên Render sau khi xác nhận tài khoản của Phương.</small></div>}
+          {panel==='connection'&&provider==='openrouter'&&liveApp&&!linked.includes('openrouter')&&<div className="gate"><a href="/openrouter/start" target="_top" className="unlock">Dùng OpenRouter</a><small>Chỉ kết nối nếu muốn dùng tài khoản OpenRouter. Hãy kiểm tra hạn mức trước khi cấp quyền.</small></div>}
           {panel==='providers'&&<Providers selected={provider} active={linked} pick={chooseProvider} blocked={busy||waiting} hasThread={!!current}/>}
-          {panel==='model'&&<Models p={prov} model={model} connected={session.connected} passed={passed} received={session.models} onMore={loadModels} choose={select} openKeys={()=>show('connection')} openList={()=>show('providers')}/>}
-          {panel==='style'&&styles.map(([k,v,d])=><button key={k} className={'entry big '+(k===style?'chosen':'')} onClick={()=>{setStyle(k);show('')}}><span>{v}<small>{d}</small></span>{k===style&&<Check size={19}/>}</button>)}
+          {panel==='model'&&!free&&<Models p={prov} model={model} connected={session.connected} passed={passed} received={session.models} onMore={loadModels} choose={select} openKeys={()=>show('connection')} openList={()=>show('providers')}/>}
+          {panel==='style'&&styles.map(([k,v,d])=><button key={k} className={'entry big '+(k===style?'chosen':'')} onClick={()=>{setStyle(k);show('')}}><span>{v}<small>{free&&k==='review'?'Tự chấm và sửa tối đa 2 lần. Tốn 2–6 lượt miễn phí.':d}</small></span>{k===style&&<Check size={19}/>}</button>)}
           {panel==='ideas'&&<><button className="entry big" onClick={()=>jump('sample')}><MessagesSquare/><span>Xem hội thoại mẫu<small>Phản hồi có mã JavaScript · Không dùng token</small></span><ChevronRight size={17}/></button>{cards.map(({name,ex,icon:I,color})=><button className="entry big" key={name} onClick={()=>seed(ex)}><I color={color}/><span>{name}<small>{ex}</small></span></button>)}</>}
           {panel==='search'&&<div className="results">{threads.filter(t=>match(t.title+' '+t.items.map(m=>m.content).join(' '),query)).map(chatRow)}<p className="none">Không có cuộc trò chuyện phù hợp.</p></div>}
           {panel==='saved'&&<div className="results">{favorites.filter(x=>match(x.msg.content,query)).map(({thread,msg},i)=><button className="entry big" key={i} onClick={()=>jump(thread.id)}><Bookmark size={17}/><span>{thread.title}<small>{msg.content.slice(0,120)}</small></span></button>)}<p className="none">Chưa có tin nhắn phù hợp. Bấm biểu tượng đánh dấu dưới câu trả lời để lưu.</p></div>}
-          {panel==='connection'&&<>
+          {panel==='connection'&&!free&&<>
             <button className="scopeBtn" disabled={busy||waiting} onClick={()=>show('providers')}><Badge p={prov}/><b>{prov.name}</b><span>Đổi API</span><ChevronRight size={16}/></button>
             <div className="origin">{new URL(prov.base).hostname}</div>
             <p className="provNote">{prov.note}</p>

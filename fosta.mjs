@@ -1,5 +1,5 @@
 import {validModel} from './models.mjs'
-import {getProvider,providers,pathFor,secretLike,publicCatalogs} from './providers.mjs'
+import {getProvider,providers,freeChats,pathFor,secretLike,publicCatalogs} from './providers.mjs'
 const enc=new TextEncoder()
 const cookieName=id=>id==='fosta'?'xoan_session':'xoan_key_'+id
 const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}
@@ -67,6 +67,12 @@ async function limitedJSON(source,limit) {
 }
 function reason(provider,status){
  const name=provider.name
+ if(freeChats.includes(provider)){
+   if(status===429)return name+' đã chạm giới hạn miễn phí dùng chung. Hãy chờ một lúc rồi thử lại.'
+   if(status===408)return name+' chưa trả lời kịp. Thử gửi câu ngắn hơn hoặc chọn mô hình miễn phí khác.'
+   if(status===413)return 'Nội dung quá dài. Thử chia nhỏ câu hỏi.'
+   return name+' chưa trả lời được. Hãy thử dịch vụ dự phòng.'
+ }
  return ({
   400:name+' không nhận yêu cầu. Kiểm tra ID mô hình và nội dung.',
   401:'Khóa '+name+' không hợp lệ hoặc đã hết hạn. Hãy kết nối lại.',
@@ -195,9 +201,12 @@ async function rejectedEffort(response){
   }catch{return false}
 }
 async function chat(req,p,provider,auth,probe,system){
+  if(freeChats.includes(provider)&&(!provider.models.includes(p.model)||auth))return fail('Chỉ hỗ trợ mô hình miễn phí có trong danh sách.')
+  if(!freeChats.includes(provider)&&!auth)return fail('Thiếu kết nối.',401)
+  if(req.signal?.aborted)return fail('Yêu cầu đã dừng.',408)
   const input=probe?[{role:'user',content:'Reply with just OK.'}]:messages(p.messages)
-  if(!input||!validModel(p.model)||secretLike(p.model)||p.model.includes(auth.key))return fail('Kiểm tra tên mô hình và độ dài nội dung.')
-  if(input.some(m=>m.content.includes(auth.key)||secretLike(m.content)))return fail('Hãy bỏ khóa bí mật khỏi câu hỏi và tệp đính kèm.')
+  if(!input||!validModel(p.model)||secretLike(p.model)||(auth&&p.model.includes(auth.key)))return fail('Kiểm tra tên mô hình và độ dài nội dung.')
+  if(input.some(m=>(auth&&m.content.includes(auth.key))||secretLike(m.content)))return fail('Hãy bỏ khóa bí mật khỏi câu hỏi và tệp đính kèm.')
   const instruction=system||({fast:'Đi thẳng vào câu trả lời, bỏ lời mở đầu. Giữ đầy đủ nội dung, mã nguồn và chi tiết mà người dùng yêu cầu.',brief:'Trả lời ngắn gọn, ưu tiên kết quả trực tiếp.',detail:'Giải thích rõ từng bước và đưa ví dụ khi phù hợp.'})[p.style]
   let effort
   if(p.style==='fast'){
@@ -208,7 +217,7 @@ async function chat(req,p,provider,auth,probe,system){
   const ctrl=new AbortController()
   const stop=()=>ctrl.abort()
   req.signal?.addEventListener('abort',stop,{once:true})
-  const timer=setTimeout(stop,120000)
+  const timer=setTimeout(stop,freeChats.includes(provider)?60000:120000)
   const release=()=>{clearTimeout(timer);req.signal?.removeEventListener('abort',stop)}
   // Only Fosta supports legacy manual protocol switching. No cross-provider retries.
   const proto=provider.mode==='auto'?(['chat','responses'].includes(p.protocol)?p.protocol:'auto'):provider.mode
@@ -229,6 +238,7 @@ async function chat(req,p,provider,auth,probe,system){
       }else{
         if(effort)body.reasoning_effort=effort
         if(probe)body.max_tokens=128
+        if(freeChats.includes(provider))body.max_tokens=probe?256:provider.id==='horde'?512:4096
         if(provider.id==='deepseek'&&p.style==='fast'&&p.model==='deepseek-flash')body.thinking={type:'disabled'}
       }
     }
@@ -285,6 +295,12 @@ export async function handle(req,env){
     const preferred=server.includes(env.XOAN_DEFAULT_PROVIDER)?env.XOAN_DEFAULT_PROVIDER:server[0]||active[0]
     return json({active,server,preferred,owner:!!env.owner,login:!!env.login})
   }
+  if(freeChats.includes(provider)){
+    if(['session','refresh'].includes(p.action))return json({connected:true,source:'free',models:provider.models})
+    if(!['chat','test'].includes(p.action))return fail('Chế độ miễn phí không nhận khóa hoặc thông tin tài khoản.')
+    if(p.key!=null||p.account||!provider.models.includes(p.model))return fail('Chỉ dùng mô hình miễn phí có sẵn.')
+    return respond(req,p,provider,null)
+  }
   if(p.action==='discover'){
     if(!publicCatalogs.has(id))return fail('Nhà cung cấp này cần khóa để xem mô hình.')
     const result=await list(provider,null)
@@ -314,6 +330,9 @@ export async function handle(req,env){
     if(result.status===401)return fail(reason(provider,401),401)
     return json({connected:true,models:result.ids,source,listed:!!result.ids.length})
   }
+  return respond(req,p,provider,auth)
+}
+async function respond(req,p,provider,auth){
   if(p.action==='chat'&&p.style==='review'){
     if(!messages(p.messages)||!validModel(p.model))return fail('Kiểm tra mô hình và nội dung.')
     const {review}=await import('./review.mjs')

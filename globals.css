@@ -300,3 +300,15 @@ dialog[open] .sheet{animation:appear .2s ease-out}
 .gate small,.reviewNote{font-size:.81rem;line-height:1.55;color:var(--secondary)}
 .reviewNote{border-left:3px solid var(--blue);padding:3px 12px;margin-top:14px;overflow-wrap:anywhere}
 @media(max-width:365px){.signature .unlock,.signature .invite{font-size:.8rem}.signature .unlock{padding-right:3px}.signature .count{display:none}}
+
+.signature .freeInfo{font-size:.78rem;min-height:34px;line-height:1.4;font-weight:500;letter-spacing:0;gap:8px;color:var(--secondary)}
+.freeInfo span{font-weight:720;background:var(--pale);color:var(--blue);font-size:.75rem;white-space:nowrap;padding:3px 9px;border-radius:16px}
+.sheet .freePick{background:var(--pale);border-radius:15px;color:var(--blue);padding-left:14px;padding-right:14px;margin-bottom:10px}
+@media(max-width:448px){.signature{height:auto;min-height:40px}.signature .freeInfo{font-size:.73rem;gap:6px}.freeInfo span{font-size:.71rem;padding:3px 7px}}
+@media(max-width:380px){.signature .freeInfo{font-size:.7rem;min-height:39px}.signature .freeInfo span{display:none}}
+@media(max-height:480px){.signature:has(.freeInfo){display:flex;height:29px;min-height:29px}.signature .freeInfo{min-height:27px}}
+
+.backups{border-block:1px solid var(--line);margin:12px 0 8px}
+.backups summary{padding:15px 8px;font-size:.95rem;cursor:pointer;color:var(--text);font-weight:650}
+.backups .fineprint{margin:0 8px 8px}
+.signature .freeInfo{white-space:normal}

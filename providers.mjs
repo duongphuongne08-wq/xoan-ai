@@ -40,13 +40,28 @@ export const providers=Object.freeze([
  entry('nebius','Nebius Token Factory','Ne','#3556c4','api.tokenfactory.nebius.com/v1','deepseek-ai/DeepSeek-R1-0528','tokenfactory.nebius.com/','docs.tokenfactory.nebius.com/quickstart','Sử dụng ID của mô hình đang có trong danh mục Token Factory.'),
  entry('scaleway','Scaleway','Sc','#6432ac','api.scaleway.ai/v1','llama-3.1-8b-instruct','console.scaleway.com/','www.scaleway.com/en/docs/generative-apis/api-cli/using-chat-api/','Chỉ dùng khóa giới hạn quyền Generative APIs cho dự án cần thiết.')
 ])
-const byId=new Map(providers.map(x=>[x.id,x]))
+// Free anonymous access is separate from all key-bearing integrations.
+export const kilo=entry('kilo','Kilo','K','#24305d','ai-gateway.kilo.ai/api/v1',
+ 'kilo-auto/free prime-intellect/intellect-4:free',
+ 'kilo.ai/docs/gateway/authentication','kilo.ai/docs/gateway/models-and-providers',
+ 'Nhà cung cấp có thể lưu câu hỏi và câu trả lời để cải thiện dịch vụ. Không gửi thông tin cá nhân hay nội dung bí mật. Hạn mức miễn phí được chia sẻ theo IP.',
+ {tier:'free',list:null})
+const horde=entry('horde','AI Horde','H','#27649a','oai.aihorde.net/v1','koboldcpp/Qwen4-35B-A3B',
+ 'aihorde.net/terms/','haidra-org.github.io/AI-Horde/tutorial/first_chat_completion/',
+ 'Máy của tình nguyện viên xử lý câu hỏi. Chỉ gửi nội dung công khai. Có thể cần chờ khi hàng đợi đông.',{tier:'free',list:null})
+const vireonix=entry('vireonix','Vireonix','V','#505dba','vireonix.ai/v1','auto',
+ 'vireonix.ai/docs','vireonix.ai/privacy',
+ 'Vireonix có thể sử dụng tin nhắn để huấn luyện. Chỉ gửi nội dung công khai.',{tier:'free',list:null})
+export const freeChats=Object.freeze([kilo,horde,vireonix])
+for(const p of freeChats)Object.freeze(p.models)
+export const isFreeChat=id=>freeChats.some(p=>p.id===id)
+const byId=new Map([...providers,...freeChats].map(x=>[x.id,x]))
 export const getProvider=id=>byId.get(id)
 export const tiers={free:'Có gói miễn phí',trial:'Có điều kiện',plan:'Theo gói'}
 export const protocolsByMode={chat:'Chat Completions',messages:'Claude Messages',ollama:'Ollama Chat',responses:'Responses',auto:'Responses · Chat Completions'}
 export const pathFor=mode=>({messages:'/messages',responses:'/responses',auto:'/responses',ollama:'/chat',chat:'/chat/completions'})[mode]
 export function secretLike(value){
- return /(?:sk-(?:ant-|or-)?|AIza|gsk_|hf_|nvapi-|xai-|xox[baprs]-|gh[pousr]_|github_pat_|AKIA|csk-|pplx-|vercel_ai_gateway_)[\w-]{14,}|(?:api[_-]?key|authorization|access[_-]?token)\s*[:=]\s*["']?(?:bearer\s+)?[^\s"']{12,}/i.test(value)
+ return /(?:sk-(?:ant-|or-)?|AIza|gsk_|hf_|nvapi-|xai-|xox[baprs]-|gh[pousr]_|github_pat_|AKIA|csk-|kilo_pat_|kilo_bot_|pplx-|vercel_ai_gateway_)[\w-]{14,}|(?:api[_-]?key|authorization|access[_-]?token)\s*[:=]\s*["']?(?:bearer\s+)?[^\s"']{12,}/i.test(value)
 }
 // The public catalog never receives any credentials, account IDs or prompts.
 export const publicCatalogs=new Map([
