@@ -1,0 +1,227 @@
+<svg width="703pt" height="805pt"
+ viewBox="0.00 0.00 702.98 805.48" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(30.24 775.24)">
+<title>Flow</title>
+<polygon fill="#f6f9ff" stroke="transparent" points="-30.24,30.24 -30.24,-775.24 672.74,-775.24 672.74,30.24 -30.24,30.24"/>
+<text text-anchor="middle" x="321.25" y="-725" font-family="DejaVu Sans" font-size="20.00" fill="#163462">XOAN AI &#160;&#160;&#160;&#160;/ &#160;&#160;&#160;&#160;NHÓM 5 AI</text>
+<!-- Phân_tích -->
+<g id="node1" class="node">
+<title>Phân_tích</title>
+<path fill="#eaf1ff" stroke="#b6cff8" stroke-width="1.3" d="M260.5,-521C260.5,-521 190.5,-521 190.5,-521 184.5,-521 178.5,-515 178.5,-509 178.5,-509 178.5,-497 178.5,-497 178.5,-491 184.5,-485 190.5,-485 190.5,-485 260.5,-485 260.5,-485 266.5,-485 272.5,-491 272.5,-497 272.5,-497 272.5,-509 272.5,-509 272.5,-515 266.5,-521 260.5,-521"/>
+<text text-anchor="middle" x="225.5" y="-499.6" font-family="DejaVu Sans" font-size="13.00" fill="#163462">Phân_tích</text>
+</g>
+<!-- Soạn -->
+<g id="node10" class="node">
+<title>Soạn</title>
+<path fill="#eaf1ff" stroke="#b6cff8" stroke-width="1.3" d="M244.5,-424C244.5,-424 204.5,-424 204.5,-424 198.5,-424 192.5,-418 192.5,-412 192.5,-412 192.5,-400 192.5,-400 192.5,-394 198.5,-388 204.5,-388 204.5,-388 244.5,-388 244.5,-388 250.5,-388 256.5,-394 256.5,-400 256.5,-400 256.5,-412 256.5,-412 256.5,-418 250.5,-424 244.5,-424"/>
+<text text-anchor="middle" x="224.5" y="-402.6" font-family="DejaVu Sans" font-size="13.00" fill="#163462">Soạn</text>
+</g>
+<!-- Phân_tích&#45;&gt;Soạn -->
+<g id="edge6" class="edge">
+<title>Phân_tích&#45;&gt;Soạn</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M221,-484.97C219.21,-477.38 217.38,-468.31 216.5,-460 215.49,-450.51 216.58,-440.11 218.24,-431.06"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="220.65,-431.49 219.67,-424.14 215.86,-430.5 220.65,-431.49"/>
+<text text-anchor="middle" x="266" y="-452" font-family="DejaVu Sans" font-size="10.00" fill="#355272">dữ kiện đã đối chiếu</text>
+</g>
+<!-- Kế_hoạch -->
+<g id="node2" class="node">
+<title>Kế_hoạch</title>
+<path fill="#eaf1ff" stroke="#b6cff8" stroke-width="1.3" d="M417.5,-521C417.5,-521 347.5,-521 347.5,-521 341.5,-521 335.5,-515 335.5,-509 335.5,-509 335.5,-497 335.5,-497 335.5,-491 341.5,-485 347.5,-485 347.5,-485 417.5,-485 417.5,-485 423.5,-485 429.5,-491 429.5,-497 429.5,-497 429.5,-509 429.5,-509 429.5,-515 423.5,-521 417.5,-521"/>
+<text text-anchor="middle" x="382.5" y="-499.6" font-family="DejaVu Sans" font-size="13.00" fill="#163462">Kế_hoạch</text>
+</g>
+<!-- Kế_hoạch&#45;&gt;Soạn -->
+<g id="edge7" class="edge">
+<title>Kế_hoạch&#45;&gt;Soạn</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M366.52,-484.57C355.52,-473.33 340.13,-459 324.5,-449 305.49,-436.84 282.35,-426.86 263.13,-419.68"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="263.92,-417.36 256.5,-417.26 262.24,-421.97 263.92,-417.36"/>
+<text text-anchor="middle" x="363.5" y="-452" font-family="DejaVu Sans" font-size="10.00" fill="#355272">phương án</text>
+</g>
+<!-- Trả_lời -->
+<g id="node3" class="node">
+<title>Trả_lời</title>
+<path fill="#eaf1ff" stroke="#b6cff8" stroke-width="1.3" d="M61,-230C61,-230 12,-230 12,-230 6,-230 0,-224 0,-218 0,-218 0,-206 0,-206 0,-200 6,-194 12,-194 12,-194 61,-194 61,-194 67,-194 73,-200 73,-206 73,-206 73,-218 73,-218 73,-224 67,-230 61,-230"/>
+<text text-anchor="middle" x="36.5" y="-208.6" font-family="DejaVu Sans" font-size="13.00" fill="#163462">Trả_lời</text>
+</g>
+<!-- Bộ_đệm -->
+<g id="node4" class="node">
+<title>Bộ_đệm</title>
+<path fill="#eaf1ff" stroke="#b6cff8" stroke-width="1.3" d="M270.5,-230C270.5,-230 210.5,-230 210.5,-230 204.5,-230 198.5,-224 198.5,-218 198.5,-218 198.5,-206 198.5,-206 198.5,-200 204.5,-194 210.5,-194 210.5,-194 270.5,-194 270.5,-194 276.5,-194 282.5,-200 282.5,-206 282.5,-206 282.5,-218 282.5,-218 282.5,-224 276.5,-230 270.5,-230"/>
+<text text-anchor="middle" x="240.5" y="-208.6" font-family="DejaVu Sans" font-size="13.00" fill="#163462">Bộ_đệm</text>
+</g>
+<!-- Trả_lời&#45;&gt;Bộ_đệm -->
+<g id="edge15" class="edge">
+<title>Trả_lời&#45;&gt;Bộ_đệm</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M73.1,-202.42C81.63,-200.58 90.71,-198.94 99.25,-198 131.5,-194.45 139.97,-194.72 172.25,-198 178.52,-198.64 185.07,-199.6 191.53,-200.72"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="191.15,-203.14 198.47,-201.99 192.03,-198.32 191.15,-203.14"/>
+<text text-anchor="middle" x="135.75" y="-201" font-family="DejaVu Sans" font-size="10.00" fill="#355272">bản đã mã hóa</text>
+</g>
+<!-- Bạn -->
+<g id="node8" class="node">
+<title>Bạn</title>
+<path fill="#eaf1ff" stroke="#b6cff8" stroke-width="1.3" d="M389.5,-715C389.5,-715 357.5,-715 357.5,-715 351.5,-715 345.5,-709 345.5,-703 345.5,-703 345.5,-691 345.5,-691 345.5,-685 351.5,-679 357.5,-679 357.5,-679 389.5,-679 389.5,-679 395.5,-679 401.5,-685 401.5,-691 401.5,-691 401.5,-703 401.5,-703 401.5,-709 395.5,-715 389.5,-715"/>
+<text text-anchor="middle" x="373.5" y="-693.6" font-family="DejaVu Sans" font-size="13.00" fill="#163462">Bạn</text>
+</g>
+<!-- Trả_lời&#45;&gt;Bạn -->
+<g id="edge17" class="edge">
+<title>Trả_lời&#45;&gt;Bạn</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M40.47,-230.09C50.35,-271.12 78.2,-377.86 118.5,-460 168.36,-561.63 282.15,-641.08 339.35,-676.25"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="338.12,-678.37 345.37,-679.92 340.67,-674.19 338.12,-678.37"/>
+<text text-anchor="middle" x="163" y="-452" font-family="DejaVu Sans" font-size="10.00" fill="#355272">phản hồi của Lead</text>
+</g>
+<!-- Bộ_đệm&#45;&gt;Trả_lời -->
+<g id="edge16" class="edge">
+<title>Bộ_đệm&#45;&gt;Trả_lời</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M198.19,-212C163.83,-212 115.52,-212 80.67,-212"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="80.44,-209.55 73.44,-212 80.44,-214.45 80.44,-209.55"/>
+<text text-anchor="middle" x="135.75" y="-218" font-family="DejaVu Sans" font-size="10.00" fill="#355272">kết quả khi mở lại</text>
+</g>
+<!-- Lead -->
+<g id="node5" class="node">
+<title>Lead</title>
+<path fill="#2059cc" stroke="#b6cff8" stroke-width="1.3" d="M392.5,-618C392.5,-618 354.5,-618 354.5,-618 348.5,-618 342.5,-612 342.5,-606 342.5,-606 342.5,-594 342.5,-594 342.5,-588 348.5,-582 354.5,-582 354.5,-582 392.5,-582 392.5,-582 398.5,-582 404.5,-588 404.5,-594 404.5,-594 404.5,-606 404.5,-606 404.5,-612 398.5,-618 392.5,-618"/>
+<text text-anchor="middle" x="373.5" y="-596.6" font-family="DejaVu Sans" font-size="13.00" fill="white">Lead</text>
+</g>
+<!-- Lead&#45;&gt;Phân_tích -->
+<g id="edge4" class="edge">
+<title>Lead&#45;&gt;Phân_tích</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M342.23,-591.54C319.62,-585.06 289.18,-574 266.5,-557 255.76,-548.95 246.38,-537.39 239.3,-527.12"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="241.33,-525.74 235.41,-521.26 237.24,-528.45 241.33,-525.74"/>
+<text text-anchor="middle" x="313" y="-549" font-family="DejaVu Sans" font-size="10.00" fill="#355272">yêu cầu và dữ kiện</text>
+</g>
+<!-- Lead&#45;&gt;Kế_hoạch -->
+<g id="edge5" class="edge">
+<title>Lead&#45;&gt;Kế_hoạch</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M370.24,-581.74C368.77,-571.34 367.71,-557.86 369.5,-546 370.38,-540.16 371.92,-534.02 373.63,-528.29"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="376.07,-528.71 375.86,-521.3 371.4,-527.22 376.07,-528.71"/>
+<text text-anchor="middle" x="419.5" y="-549" font-family="DejaVu Sans" font-size="10.00" fill="#355272">mục tiêu và giới hạn</text>
+</g>
+<!-- Bộ_nhớ -->
+<g id="node9" class="node">
+<title>Bộ_nhớ</title>
+<path fill="#eaf1ff" stroke="#b6cff8" stroke-width="1.3" d="M543,-521C543,-521 488,-521 488,-521 482,-521 476,-515 476,-509 476,-509 476,-497 476,-497 476,-491 482,-485 488,-485 488,-485 543,-485 543,-485 549,-485 555,-491 555,-497 555,-497 555,-509 555,-509 555,-515 549,-521 543,-521"/>
+<text text-anchor="middle" x="515.5" y="-499.6" font-family="DejaVu Sans" font-size="13.00" fill="#163462">Bộ_nhớ</text>
+</g>
+<!-- Lead&#45;&gt;Bộ_nhớ -->
+<g id="edge2" class="edge">
+<title>Lead&#45;&gt;Bộ_nhớ</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M404.83,-590.61C425.97,-583.89 453.69,-572.93 474.5,-557 485.16,-548.84 494.54,-537.28 501.62,-527.03"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="503.68,-528.36 505.52,-521.18 499.6,-525.64 503.68,-528.36"/>
+<text text-anchor="middle" x="513" y="-549" font-family="DejaVu Sans" font-size="10.00" fill="#355272">đọc ghi nhớ</text>
+</g>
+<!-- Kiểm_định -->
+<g id="node6" class="node">
+<title>Kiểm_định</title>
+<path fill="#2252ac" stroke="#b6cff8" stroke-width="1.3" d="M262,-327C262,-327 187,-327 187,-327 181,-327 175,-321 175,-315 175,-315 175,-303 175,-303 175,-297 181,-291 187,-291 187,-291 262,-291 262,-291 268,-291 274,-297 274,-303 274,-303 274,-315 274,-315 274,-321 268,-327 262,-327"/>
+<text text-anchor="middle" x="224.5" y="-305.6" font-family="DejaVu Sans" font-size="13.00" fill="white">Kiểm_định</text>
+</g>
+<!-- Kiểm_định&#45;&gt;Phân_tích -->
+<g id="edge10" class="edge">
+<title>Kiểm_định&#45;&gt;Phân_tích</title>
+<path fill="none" stroke="#ca7750" stroke-width="1.1" stroke-dasharray="5,2" d="M274.1,-313.72C325.73,-318.75 401.55,-329.77 419.5,-352 434.74,-370.87 396.73,-372.01 378.5,-388 347.61,-415.1 353.1,-434.99 320.5,-460 308.22,-469.42 293.49,-477.25 279.34,-483.49"/>
+<polygon fill="#ca7750" stroke="#ca7750" stroke-width="1.1" points="278.36,-481.24 272.88,-486.25 280.28,-485.75 278.36,-481.24"/>
+<text text-anchor="middle" x="407" y="-403.5" font-family="DejaVu Sans" font-size="10.00" fill="#a55230">sửa dữ kiện</text>
+</g>
+<!-- Kiểm_định&#45;&gt;Kế_hoạch -->
+<g id="edge11" class="edge">
+<title>Kiểm_định&#45;&gt;Kế_hoạch</title>
+<path fill="none" stroke="#ca7750" stroke-width="1.1" stroke-dasharray="5,2" d="M274.26,-315.95C336.83,-323.94 437.44,-338.68 448.5,-352 480.79,-390.91 436.44,-448.09 406.3,-479.41"/>
+<polygon fill="#ca7750" stroke="#ca7750" stroke-width="1.1" points="404.38,-477.87 401.23,-484.58 407.88,-481.3 404.38,-477.87"/>
+<text text-anchor="middle" x="494.5" y="-403.5" font-family="DejaVu Sans" font-size="10.00" fill="#a55230">sửa phương án</text>
+</g>
+<!-- Kiểm_định&#45;&gt;Trả_lời -->
+<g id="edge14" class="edge">
+<title>Kiểm_định&#45;&gt;Trả_lời</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M190.45,-290.8C158.51,-274.66 110.72,-250.5 76.87,-233.4"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="77.64,-231.05 70.29,-230.08 75.43,-235.42 77.64,-231.05"/>
+<text text-anchor="middle" x="193.5" y="-258" font-family="DejaVu Sans" font-size="10.00" fill="#355272">bản đạt hoặc lỗi còn lại</text>
+</g>
+<!-- Kiểm_định&#45;&gt;Lead -->
+<g id="edge9" class="edge">
+<title>Kiểm_định&#45;&gt;Lead</title>
+<path fill="none" stroke="#ca7750" stroke-width="1.1" stroke-dasharray="5,2" d="M274.31,-312.66C326.76,-316.72 411.06,-326.87 479.5,-352 540.38,-374.35 566.97,-387.83 588.5,-449 605.39,-497 591.98,-527.53 550.5,-557 509.22,-586.32 450.23,-595.39 411.9,-598.07"/>
+<polygon fill="#ca7750" stroke="#ca7750" stroke-width="1.1" points="411.36,-595.65 404.52,-598.53 411.66,-600.54 411.36,-595.65"/>
+<text text-anchor="middle" x="617" y="-452" font-family="DejaVu Sans" font-size="10.00" fill="#a55230">sửa đề bài</text>
+</g>
+<!-- Kiểm_định&#45;&gt;Soạn -->
+<g id="edge12" class="edge">
+<title>Kiểm_định&#45;&gt;Soạn</title>
+<path fill="none" stroke="#ca7750" stroke-width="1.1" stroke-dasharray="5,2" d="M274.16,-313.89C299.93,-318.72 329.32,-329.26 345.5,-352 348.33,-355.98 348.33,-359.02 345.5,-363 340.49,-370.04 296.95,-384.02 263.52,-393.91"/>
+<polygon fill="#ca7750" stroke="#ca7750" stroke-width="1.1" points="262.59,-391.63 256.56,-395.95 263.97,-396.33 262.59,-391.63"/>
+<text text-anchor="middle" x="379" y="-355" font-family="DejaVu Sans" font-size="10.00" fill="#a55230">sửa nội dung</text>
+</g>
+<!-- Nhật_ký -->
+<g id="node11" class="node">
+<title>Nhật_ký</title>
+<path fill="#eaf1ff" stroke="#b6cff8" stroke-width="1.3" d="M391,-230C391,-230 332,-230 332,-230 326,-230 320,-224 320,-218 320,-218 320,-206 320,-206 320,-200 326,-194 332,-194 332,-194 391,-194 391,-194 397,-194 403,-200 403,-206 403,-206 403,-218 403,-218 403,-224 397,-230 391,-230"/>
+<text text-anchor="middle" x="361.5" y="-208.6" font-family="DejaVu Sans" font-size="13.00" fill="#163462">Nhật_ký</text>
+</g>
+<!-- Kiểm_định&#45;&gt;Nhật_ký -->
+<g id="edge13" class="edge">
+<title>Kiểm_định&#45;&gt;Nhật_ký</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M249.31,-290.8C272.2,-274.92 306.26,-251.31 330.84,-234.26"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="332.52,-236.08 336.87,-230.08 329.73,-232.05 332.52,-236.08"/>
+<text text-anchor="middle" x="343" y="-258" font-family="DejaVu Sans" font-size="10.00" fill="#355272">điểm và trạng thái</text>
+</g>
+<!-- Chủ_duyệt -->
+<g id="node7" class="node">
+<title>Chủ_duyệt</title>
+<path fill="#e1f8ef" stroke="#66bf9c" stroke-width="1.3" d="M399.5,-36C399.5,-36 323.5,-36 323.5,-36 317.5,-36 311.5,-30 311.5,-24 311.5,-24 311.5,-12 311.5,-12 311.5,-6 317.5,0 323.5,0 323.5,0 399.5,0 399.5,0 405.5,0 411.5,-6 411.5,-12 411.5,-12 411.5,-24 411.5,-24 411.5,-30 405.5,-36 399.5,-36"/>
+<text text-anchor="middle" x="361.5" y="-14.6" font-family="DejaVu Sans" font-size="13.00" fill="#163462">Chủ_duyệt</text>
+</g>
+<!-- Chủ_duyệt&#45;&gt;Bộ_nhớ -->
+<g id="edge20" class="edge">
+<title>Chủ_duyệt&#45;&gt;Bộ_nhớ</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M411.5,-27.84C431.92,-33.91 454.08,-44.06 468.5,-61 564.91,-174.24 523.63,-240.13 539.5,-388 541.21,-403.91 541.88,-408.18 539.5,-424 536.69,-442.71 530.28,-463.13 524.79,-478.38"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="522.47,-477.58 522.35,-485 527.07,-479.28 522.47,-477.58"/>
+<text text-anchor="middle" x="551.5" y="-258" font-family="DejaVu Sans" font-size="10.00" fill="#355272">đồng ý</text>
+</g>
+<!-- Chủ_duyệt&#45;&gt;Nhật_ký -->
+<g id="edge21" class="edge">
+<title>Chủ_duyệt&#45;&gt;Nhật_ký</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M318.96,-36.05C276.32,-55.9 220,-91.34 242.5,-133 257.54,-160.85 287.34,-180.36 313.36,-192.91"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="312.5,-195.21 319.88,-195.95 314.57,-190.77 312.5,-195.21"/>
+<text text-anchor="middle" x="270" y="-112.5" font-family="DejaVu Sans" font-size="10.00" fill="#355272">giữ nguyên</text>
+</g>
+<!-- Bạn&#45;&gt;Lead -->
+<g id="edge1" class="edge">
+<title>Bạn&#45;&gt;Lead</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M373.5,-678.58C373.5,-663.71 373.5,-642.17 373.5,-625.56"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="375.95,-625.31 373.5,-618.31 371.05,-625.31 375.95,-625.31"/>
+<text text-anchor="middle" x="391.5" y="-646" font-family="DejaVu Sans" font-size="10.00" fill="#355272">câu hỏi</text>
+</g>
+<!-- Bộ_nhớ&#45;&gt;Lead -->
+<g id="edge3" class="edge">
+<title>Bộ_nhớ&#45;&gt;Lead</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M538.53,-521.22C549.94,-531.85 559.53,-545.58 550.5,-557 533.55,-578.45 458.58,-590.09 411.82,-595.39"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="411.54,-592.95 404.85,-596.15 412.08,-597.82 411.54,-592.95"/>
+<text text-anchor="middle" x="594.5" y="-549" font-family="DejaVu Sans" font-size="10.00" fill="#355272">chỉ dẫn đã duyệt</text>
+</g>
+<!-- Soạn&#45;&gt;Kiểm_định -->
+<g id="edge8" class="edge">
+<title>Soạn&#45;&gt;Kiểm_định</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M224.5,-387.58C224.5,-372.71 224.5,-351.17 224.5,-334.56"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="226.95,-334.31 224.5,-327.31 222.05,-334.31 226.95,-334.31"/>
+<text text-anchor="middle" x="280.5" y="-355" font-family="DejaVu Sans" font-size="10.00" fill="#355272">bản viết và ba đầu vào</text>
+</g>
+<!-- Tổng_kết -->
+<g id="node12" class="node">
+<title>Tổng_kết</title>
+<path fill="#eaf1ff" stroke="#b6cff8" stroke-width="1.3" d="M395,-133C395,-133 328,-133 328,-133 322,-133 316,-127 316,-121 316,-121 316,-109 316,-109 316,-103 322,-97 328,-97 328,-97 395,-97 395,-97 401,-97 407,-103 407,-109 407,-109 407,-121 407,-121 407,-127 401,-133 395,-133"/>
+<text text-anchor="middle" x="361.5" y="-111.6" font-family="DejaVu Sans" font-size="13.00" fill="#163462">Tổng_kết</text>
+</g>
+<!-- Nhật_ký&#45;&gt;Tổng_kết -->
+<g id="edge18" class="edge">
+<title>Nhật_ký&#45;&gt;Tổng_kết</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M361.5,-193.58C361.5,-178.71 361.5,-157.17 361.5,-140.56"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="363.95,-140.31 361.5,-133.31 359.05,-140.31 363.95,-140.31"/>
+<text text-anchor="middle" x="401.5" y="-161" font-family="DejaVu Sans" font-size="10.00" fill="#355272">tỷ lệ đạt lần đầu</text>
+</g>
+<!-- Tổng_kết&#45;&gt;Chủ_duyệt -->
+<g id="edge19" class="edge">
+<title>Tổng_kết&#45;&gt;Chủ_duyệt</title>
+<path fill="none" stroke="#5f80ad" stroke-width="1.1" d="M359.5,-96.86C358.7,-89.26 357.89,-80.19 357.5,-72 357.06,-62.64 357.59,-52.36 358.4,-43.37"/>
+<polygon fill="#5f80ad" stroke="#5f80ad" stroke-width="1.1" points="360.87,-43.38 359.13,-36.17 355.99,-42.89 360.87,-43.38"/>
+<text text-anchor="middle" x="410.5" y="-64" font-family="DejaVu Sans" font-size="10.00" fill="#355272">một đề xuất của Lead</text>
+</g>
+</g>
+</svg>

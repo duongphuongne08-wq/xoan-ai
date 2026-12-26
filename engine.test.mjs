@@ -30,14 +30,14 @@ test('Private keys are invisible to anonymous visitors and cannot be injected in
  assert.equal(j.owner,false)
  assert.equal((await api({...args,owner:true},unknown)).status,401)
 })
-test('All 30 server key slots, aliases, default and Cloudflare validation',async()=>{
+test('All 33 server key slots, aliases, default and Cloudflare validation',async()=>{
  const input={CLOUDFLARE_ACCOUNT_ID:'f'.repeat(32),XOAN_DEFAULT_PROVIDER:'fosta',DATABASE_URL:'ignored'}
  for(const p of providers)input[variableNames(p.id).at(-1)]='test-credential-'+p.id
  const owner=scopedEnv(input,secret,true,true)
  assert.equal(owner.DATABASE_URL,undefined)
  const r=await api({action:'connections'},owner)
  const j=await r.json()
- assert.equal(j.server.length,30)
+ assert.equal(j.server.length,33)
  assert.equal(j.preferred,'fosta')
  assert.ok(!JSON.stringify(j).includes('test-credential'))
  for(const p of providers){
@@ -48,7 +48,7 @@ test('All 30 server key slots, aliases, default and Cloudflare validation',async
  delete owner.CLOUDFLARE_ACCOUNT_ID
  owner.GEMINI_API_KEY=key
  const bad=await (await api({action:'connections'},owner)).json()
- assert.equal(bad.server.length,28)
+ assert.equal(bad.server.length,31)
 })
 test('Owner proof is bound to this browser, time, trusted site and HTTPS host',()=>{
  assert.equal(ownerConfig({XOAN_SESSION_SECRET:secret,XOAN_BRIDGE_SECRET:bridge,XOAN_SIGN_IN_URL:'https://test.chatgpt.site.example.com/api/render'}),null)
@@ -70,7 +70,7 @@ test('Owner proof is bound to this browser, time, trusted site and HTTPS host',(
  assert.equal(finish('__Host-xoan-state='+'b'.repeat(64),0).status,403)
  const r=finish(state,0)
  assert.equal(r.status,303)
- assert.equal(r.headers.location,'/')
+ assert.equal(r.headers.location,'/?connected=owner')
  const cookie=r.headers['set-cookie'][1].split(';')[0]
  assert.ok(isOwner(request('/',cookie),config))
  assert.ok(!isOwner(request('/',cookie+'1'),config))
@@ -184,4 +184,55 @@ test('Free request limit never triggers cross-service retries or billing prompts
  assert.equal(r.status,429)
  assert.match((await r.json()).error,/giới hạn miễn phí/)
  assert.equal(mock.mock.callCount(),1)
+})
+
+test('Private DeepSeek key is bound to SakaRouter and to the supplied model',async t=>{
+ const {checkSaka}=await import('./verify-saka.mjs')
+ const input={XOAN_SESSION_SECRET:secret,SAKAROUTER_API_KEY:'unit-token-not-a-real-credential',XOAN_DEFAULT_PROVIDER:'sakarouter'}
+ const owner=scopedEnv(input,secret,true,true)
+ const guest=scopedEnv(input,secret,false,true)
+ const sak={...args,provider:'sakarouter',model:'sh/deepseek-v4.1-flash-1214-free',style:'fast'}
+ const requests=[]
+ t.mock.method(globalThis,'fetch',async (url,opt)=>{
+   requests.push([url,opt])
+   return Response.json({choices:[{message:{content:'42'}}]})
+ })
+ assert.equal((await api(sak,guest)).status,401)
+ const summary=await (await api({action:'connections'},owner)).json()
+ assert.equal(summary.preferred,'sakarouter')
+ assert.ok(!JSON.stringify(summary).includes(input.SAKAROUTER_API_KEY))
+ for(const id of ['fosta','hms','zenmux']){
+   assert.equal((await api({...sak,provider:id,model:providers.find(p=>p.id===id).models[0]},owner)).status,401)
+   assert.equal((await api({provider:id,action:'connect',key:input.SAKAROUTER_API_KEY},owner)).status,400)
+ }
+ assert.equal((await api({...sak,model:'other'},owner)).status,400)
+ assert.equal((await api({...sak,style:'review',model:'other'},owner)).status,400)
+ assert.equal(requests.length,0)
+ assert.equal(await checkSaka(input),'verified 18 + 24 = 42')
+ const r=await api({...sak,protocol:'responses',endpoint:'https://invalid.example'},owner)
+ assert.equal(r.status,200);assert.equal(r.headers.get('set-cookie'),null)
+ const result=await r.text()
+ assert.ok(!result.includes(input.SAKAROUTER_API_KEY))
+ assert.equal(requests.length,2)
+ for(const [url,opt] of requests){
+   assert.equal(url,'https://sakarouter.tech/v1/chat/completions')
+   assert.equal(opt.headers.Authorization,'Bearer '+input.SAKAROUTER_API_KEY)
+   assert.equal(opt.redirect,'error')
+   assert.equal(JSON.parse(opt.body).model,sak.model)
+ }
+})
+test('Owner can open the preferred provider directly during an active session',()=>{
+ const r=stub()
+ ownerRoute(request('/owner/start'),r,config,true)
+ const nonce=r.headers['set-cookie'][0].split(';')[0]
+ const challenge=new URL(r.headers.location).searchParams.get('challenge')
+ const t=Math.floor(Date.now()/1000)
+ const proof=createHmac('sha256',bridge).update('xoan-render-v1|'+challenge+'|'+t).digest('hex')
+ const finish=stub()
+ ownerRoute(request('/owner/finish?t='+t+'&s='+proof,nonce),finish,config,true)
+ const cookie=finish.headers['set-cookie'][1].split(';')[0]
+ const repeat=stub()
+ ownerRoute(request('/owner/start',cookie),repeat,config,true)
+ assert.equal(repeat.status,303)
+ assert.equal(repeat.headers.location,'/?connected=owner')
 })

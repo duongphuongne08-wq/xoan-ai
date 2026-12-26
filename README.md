@@ -1,5 +1,9 @@
 # XOAN AI · By Phương Xoăn
 
+[**Mở nhóm 5 AI**](https://xoan-ai.onrender.com/?team=1) · [Sơ đồ, quy tắc và prompt](TEAM.md)
+
+Bấm biểu tượng chia sẻ để gửi cho bạn bè đường dẫn chat miễn phí. Mỗi người chỉ thấy lịch sử trên thiết bị của mình. Năm vai trò dùng chung mô hình đã chọn. Để rút ngắn thời gian chờ, chạm **Nhóm 5 AI** dưới ô soạn và chọn **Nhanh**. Sau khi máy chủ đã nhận câu hỏi, có thể rời trang và mở lại bằng cùng trình duyệt trong 24 giờ. Chọn **Dừng** nếu muốn hủy. Xem điều kiện khôi phục trong [hướng dẫn nhóm](TEAM.md).
+
 [Chat miễn phí](https://xoan-ai.onrender.com/?free=1) bằng Safari. Gõ tin và gửi ngay. Không cần đăng nhập hay cung cấp khóa. Mặc định **Kilo Free** chọn một mô hình miễn phí. Khi có lỗi, nút **Đổi sang…** đưa tin cuối về ô soạn của cuộc trò chuyện mới. Kiểm tra nội dung rồi bấm gửi.
 
 ### Dịch vụ dự phòng
@@ -10,7 +14,7 @@ Chỉ gửi nội dung có thể công khai. [Kilo](https://kilo.ai/docs/gateway
 
 ## Kết nối API riêng nếu cần
 
-Vào **API riêng** để dùng một trong 30 nhà cung cấp có khóa. Các khóa cấu hình trên Render chỉ khả dụng sau khi chủ trang xác nhận danh tính.
+Vào **API riêng** để dùng một trong 33 nhà cung cấp có khóa. Các khóa cấu hình trên Render chỉ khả dụng sau khi chủ trang xác nhận danh tính.
 
 **Chủ trang** mở [XOAN AI trên Render](https://xoan-ai.onrender.com/owner/start) trong Safari. Xác nhận bằng tài khoản ChatGPT đã được cấp quyền trên trang riêng của XOAN AI. Trình duyệt nhớ phiên tối đa 30 ngày. Đăng xuất trong Cài đặt. Lịch sử được lưu riêng trong từng trình duyệt, hãy xóa lịch sử khi dùng thiết bị chung.
 
@@ -25,14 +29,14 @@ Vào **API riêng** để dùng một trong 30 nhà cung cấp có khóa. Các k
 3. Để bắt đầu, chọn **OpenRouter** và giữ **OpenRouter Free**. Chạm **Lấy khóa**, tạo khóa cá nhân giới hạn chi tiêu, quay lại và dán vào ô **Khóa API**. Không gửi khóa qua tin nhắn. OpenRouter chọn một mô hình miễn phí cho từng yêu cầu. Danh sách có thể thay đổi.
 4. Bấm **Kết nối**, sau đó **Thử mô hình**. Nút thử gửi một yêu cầu ngắn, có thể tính phí. Khi có kết quả, chọn **Vào trò chuyện**. Muốn đổi mô hình, chạm tên ở đầu màn hình. Có thể tìm chính xác bằng ID. Đồng bộ danh sách không đảm bảo tài khoản có quyền sử dụng từng mô hình.
 5. Đối với [Google Gemini](https://aistudio.google.com/docs/pricing), Helium có hạn mức miễn phí. Chỉ chọn Gemini 4 Neon nếu đã có dự án API trả phí. Groq có thể thử GPT-OSS 20B. Với Cloudflare, thêm Account ID 32 ký tự và token giới hạn quyền Workers AI.
-6. Nếu đã dùng Fosta, mở lại chat cũ sẽ chọn đúng Fosta. Nếu mất phiên, vào **Kết nối API → Fosta**. Chuyển nhà cung cấp mở chat mới. Mở lịch sử để quay lại. Mỗi nhà cung cấp ghi nhớ một mô hình đã chọn trên trình duyệt.
+6. Nếu đã dùng Fosta, mở lại chat cũ sẽ chọn đúng Fosta. Nếu mất phiên, vào [Fosta](https://xoan-ai.onrender.com/?provider=fosta). Chuyển nhà cung cấp mở chat mới. Mở lịch sử để quay lại. Mỗi nhà cung cấp ghi nhớ một mô hình đã chọn trên trình duyệt.
 7. Để thoát, chạm tên API dưới ô nhập, chọn **Ngắt kết nối** cho từng khóa. Xóa lịch sử riêng ở **Cài đặt** nếu dùng thiết bị chung.
 
 ## Phạm vi và kiểm tra
 
 - Hỗ trợ văn bản, tệp văn bản tối đa 32 KB, Markdown, sao chép mã, lưu tin nhắn, dừng, tạo lại, đếm thời gian đến chữ đầu tiên. Chế độ Nhanh chỉ gửi tối đa 12 tin gần nhất. Chế độ khác gửi tối đa 32. Thời gian thực tế phụ thuộc dịch vụ và kết nối.
 - Đồng bộ cần API hỗ trợ liệt kê mô hình. Bảy danh mục công khai có bản lưu ID ngày 26/12/2026. Nếu không đồng bộ được, chọn mô hình có sẵn hoặc nhập ID trong ô tìm kiếm. Danh mục có thể chứa các mô hình hết hạn hoặc không hỗ trợ chat.
-- Khóa đi qua máy chủ XOAN AI tới đúng dịch vụ đã chọn. Khóa được mã hóa trong cookie HttpOnly riêng, thời hạn 12 giờ. Dịch vụ trung gian có thể chuyển tiếp nội dung đến bên vận hành mô hình. Lịch sử và tệp nằm trong trình duyệt, tối đa 100 hội thoại. Không nhập thông tin nhạy cảm. Chức năng phát hiện khóa dán nhầm chỉ nhận biết một số định dạng.
+- Khóa đi qua máy chủ XOAN AI tới đúng dịch vụ đã chọn. Khóa được mã hóa trong cookie HttpOnly riêng, thời hạn tối đa 30 ngày. Dịch vụ trung gian có thể chuyển tiếp nội dung đến bên vận hành mô hình. Lịch sử và tệp nằm trong trình duyệt, tối đa 100 hội thoại. Không nhập thông tin nhạy cảm. Chức năng phát hiện khóa dán nhầm chỉ nhận biết một số định dạng.
 - 401 thường cần kiểm tra khóa. 402 liên quan đến số dư. 403 có thể do quyền truy cập hoặc khu vực. 404 nên kiểm tra ID mô hình. 429 báo chạm hạn mức. Ứng dụng không tự chuyển sang nhà cung cấp khác khi gặp lỗi.
 - Kiểm thử giao thức sử dụng dữ liệu mô phỏng. Danh sách API bên dưới ghi rõ nơi tạo khóa và điểm gửi yêu cầu. Các dịch vụ yêu cầu khóa riêng cần được thử bằng tài khoản có quyền. Không có khóa trong mã nguồn.
 
@@ -44,12 +48,17 @@ Render dùng runtime Node, Build Command `npm ci && npm test && npm run build`, 
 
 Đăng nhập chủ trang dùng trang riêng đã cấp quyền cho chủ của bản gốc. Hai máy chủ dùng chung một bí mật riêng `XOAN_BRIDGE_SECRET` và chỉ trang riêng giữ `XOAN_OWNER_EMAIL`. Trên Render, `XOAN_SIGN_IN_URL` là URL HTTPS của route /api/render trên trang riêng. Chứng thực gắn với trình duyệt và có hiệu lực hai phút. Bản sao trên miền khác phải cấu hình lại hai đầu. Khi thiếu cấu hình, truy cập công khai chỉ dùng được khóa phiên của khách.
 
+Cấu hình `XOAN_CACHE_URL` bằng URL nội bộ của Render Key Value trong cùng khu vực. Chỉ dùng một tiến trình web để điều phối luồng đang chạy. Nếu không có bộ đệm, máy chủ giữ bản tạm và thống kê trong RAM. Gói Free không lưu xuống đĩa. Biến tùy chọn `XOAN_CHECK_SAKA_COMMIT` khớp SHA bản build sẽ chạy hai câu hỏi thử trên SakaRouter và chỉ ghi trạng thái kiểm tra.
+
 ## Thêm khóa một lần trên Render
 
 Trong Environment của dịch vụ, thêm các biến tương ứng bên dưới. Nếu đã có file .env, chỉ nhập những dòng có giá trị. Giữ nguyên các bí mật bảo vệ phiên. Lưu và triển khai. Sau đó mở lại đường dẫn chủ trang. Giữ nhà cung cấp đã chọn nếu khóa còn sẵn. Khi không có lựa chọn riêng, ưu tiên `XOAN_DEFAULT_PROVIDER` (ID ở cột hai), sau đó là khóa đầu tiên hợp lệ theo thứ tự bảng. Cloudflare cần thêm `CLOUDFLARE_ACCOUNT_ID` 32 ký tự hex. Nếu trùng tên, dùng giá trị đầu tiên từ trái sang phải. Mỗi dịch vụ có một khóa đang hoạt động. Thiếu khóa nào thì bỏ qua dòng tương ứng.
 
 | Nhà cung cấp | ID | Tên biến có thể dùng |
 |---|---|---|
+| SakaRouter | sakarouter | `SAKAROUTER_API_KEY` |
+| 100milionseek | hms | `HMS_API_KEY` |
+| ZenMux | zenmux | `ZENMUX_API_KEY` |
 | OpenRouter | openrouter | `OPENROUTER_API_KEY` |
 | Groq | groq | `GROQ_API_KEY` |
 | Google Gemini | gemini | `GEMINI_API_KEY` hoặc `GOOGLE_API_KEY` |
@@ -81,12 +90,15 @@ Trong Environment của dịch vụ, thêm các biến tương ứng bên dướ
 | Nebius Token Factory | nebius | `NEBIUS_API_KEY` |
 | Scaleway | scaleway | `SCALEWAY_API_KEY` |
 
-## 30 đầu nối API
+## 33 đầu nối API
 
 Các ID gợi ý và điều kiện áp dụng được đối chiếu ngày 26/12/2026. Bấm tên để mở trang quản lý, tạo khóa hoặc tài khoản của nhà cung cấp.
 
 | Nhà cung cấp | Mô hình gợi ý | Điểm gửi tin nhắn | Hướng dẫn |
 |---|---|---|---|
+| [SakaRouter](https://sakarouter.tech/) | `sh/deepseek-v4.1-flash-1214-free` | `https://sakarouter.tech/v1/chat/completions` | [Trang chủ](https://sakarouter.tech/) |
+| [100milionseek](https://100milionseek.top/) | `deepseek-v4.1-flash-free` | `https://100milionseek.top/v1/chat/completions` | [Trang chủ](https://100milionseek.top/) |
+| [ZenMux](https://zenmux.ai/) | `z-ai/glm-4.7-flash-free` | `https://zenmux.ai/api/v1/chat/completions` | [Tài liệu](https://zenmux.ai/docs/guide/quickstart.html) |
 | [OpenRouter](https://openrouter.ai/settings/keys) | `openrouter/free` | `https://openrouter.ai/api/v1/chat/completions` | [Tài liệu](https://openrouter.ai/docs/guides/routing/routers/free-models-router) |
 | [Groq](https://console.groq.com/keys) | `openai/gpt-oss-20b` | `https://api.groq.com/openai/v1/chat/completions` | [Tài liệu](https://console.groq.com/docs/rate-limits) |
 | [Google Gemini](https://aistudio.google.com/apikey) | `gemini-helium` | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | [Tài liệu](https://aistudio.google.com/docs/pricing) |

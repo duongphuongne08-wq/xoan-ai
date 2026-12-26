@@ -8,11 +8,16 @@ const entry=(id,name,mark,color,base,models,keys,docs,note,options={})=>Object.f
  id,name,mark,color,base:'https://'+base,models:models.split(' '),
  keys:'https://'+keys,docs:'https://'+docs,note,tier:'plan',mode:'chat',list:'/models',...options
 })
+// For these integrations a key only authorizes the explicitly selected free IDs.
+export const pinned=id=>['sakarouter','hms','zenmux'].includes(id)
 export const providers=Object.freeze([
+ entry('sakarouter','SakaRouter','SR','#2450ca','sakarouter.tech/v1','sh/deepseek-v4.1-flash-1214-free','sakarouter.tech/','sakarouter.tech/','DeepSeek V4.1 Flash 1214 qua SakaRouter. Dùng khóa riêng của dịch vụ. Hạn mức phụ thuộc tài khoản.',{list:null,tier:'free'}),
+ entry('fosta','Fosta','Fo','#3152c3','codex.fosta.app/v1',['gpt-6.2-sol',...catalog.map(x=>x[0]).filter(x=>x!=='gpt-6.2-sol')].join(' '),'dashboard.fosta.app/','codex.fosta.app/?lang=vi','Giữ kết nối GPT và Claude trên XOAN AI. Dùng riêng khóa do Fosta cấp.',{mode:'auto'}),
+ entry('hms','100milionseek','1M','#0a8084','100milionseek.top/v1','deepseek-v4.1-flash-free','100milionseek.top/','100milionseek.top/','Dùng khóa riêng do 100milionseek cấp. Kiểm tra hạn mức tại tài khoản của bạn.',{list:null,tier:'trial'}),
+ entry('zenmux','ZenMux','ZM','#7746d5','zenmux.ai/api/v1','z-ai/glm-4.7-flash-free','zenmux.ai/','zenmux.ai/docs/guide/quickstart.html','GLM 4.7 Flash qua ZenMux. Cần khóa API của ZenMux và quyền sử dụng mô hình.',{list:null,tier:'trial'}),
  entry('openrouter','OpenRouter','OR','#535eb6','openrouter.ai/api/v1','openrouter/free google/gemma-4-31b-it:free z-ai/glm-5.3:free','openrouter.ai/settings/keys','openrouter.ai/docs/guides/routing/routers/free-models-router','Chọn openrouter/free để hệ thống chọn một mô hình miễn phí. Mô hình có thể thay đổi sau mỗi lần gửi.',{tier:'free'}),
  entry('groq','Groq','Gq','#d54712','api.groq.com/openai/v1','openai/gpt-oss-20b openai/gpt-oss-120b qwen/qwen3.8-27b','console.groq.com/keys','console.groq.com/docs/rate-limits','Có gói miễn phí theo hạn mức. Thử GPT-OSS 20B cho câu hỏi ngắn.',{tier:'free'}),
  entry('gemini','Google Gemini','Ge','#1468d7','generativelanguage.googleapis.com/v1beta/openai','gemini-helium gemini-4-neon gemini-4-hydrogen gemini-3.5-flash-lite','aistudio.google.com/apikey','aistudio.google.com/docs/pricing','Helium có hạn mức miễn phí. Gemini 4 Neon yêu cầu dự án API trả phí. Kiểm tra gói của khóa trước khi gửi.',{tier:'free'}),
- entry('fosta','Fosta','Fo','#3152c3','codex.fosta.app/v1',['gpt-6.2-sol',...catalog.map(x=>x[0]).filter(x=>x!=='gpt-6.2-sol')].join(' '),'dashboard.fosta.app/','codex.fosta.app/?lang=vi','Giữ kết nối GPT và Claude trên XOAN AI. Dùng riêng khóa do Fosta cấp.',{mode:'auto'}),
  entry('deepseek','DeepSeek','DS','#135cdf','api.deepseek.com','deepseek-flash deepseek-v4-pro','platform.deepseek.com/api_keys','api-docs.deepseek.com/','Flash dùng tên API deepseek-flash. Chế độ Nhanh tắt suy luận trên Flash.'),
  entry('openai','OpenAI','AI','#087963','api.openai.com/v1','gpt-6.2-sol gpt-6.3-astra gpt-6-luna','platform.openai.com/api-keys','developers.openai.com/api/docs/quickstart','Dùng khóa API của dự án OpenAI. Phí API tính riêng với gói ChatGPT.',{mode:'responses'}),
  entry('anthropic','Anthropic','Cl','#b9502f','api.anthropic.com/v1','claude-sonnet-5-6 claude-haiku-5-5 claude-opus-5-6 claude-fable-5-2','platform.claude.com/settings/keys','platform.claude.com/docs/en/build-with-claude/streaming','Dùng khóa Claude API từ Claude Console.',{mode:'messages'}),
@@ -55,6 +60,7 @@ const vireonix=entry('vireonix','Vireonix','V','#505dba','vireonix.ai/v1','auto'
 export const freeChats=Object.freeze([kilo,horde,vireonix])
 for(const p of freeChats)Object.freeze(p.models)
 export const isFreeChat=id=>freeChats.some(p=>p.id===id)
+for(const p of providers)if(pinned(p.id))Object.freeze(p.models)
 const byId=new Map([...providers,...freeChats].map(x=>[x.id,x]))
 export const getProvider=id=>byId.get(id)
 export const tiers={free:'Có gói miễn phí',trial:'Có điều kiện',plan:'Theo gói'}

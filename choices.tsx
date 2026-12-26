@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 import {Check,ChevronRight,KeyRound,Search,RefreshCw,LoaderCircle,X,Plug} from 'lucide-react'
-import {providers,tiers,publicCatalogs,secretLike} from './providers.mjs'
+import {providers,pinned,tiers,publicCatalogs,secretLike} from './providers.mjs'
 import {backup} from './snapshot.mjs'
 import {label,freeRoute,validModel} from './models.mjs'
 
@@ -45,12 +45,12 @@ export function Models({p,model,connected,passed,received,onMore,choose,openKeys
  const fallback=received.length===0&&!!backup[p.id]
  const all=Array.from(new Set([...p.models,model,...(fallback?backup[p.id]:received)])) as string[]
  const rows=all.filter(id=>matches(id+' '+label(id),q)&&(!free||freeRoute(id)))
- const custom=(!rows.length||query.includes('/')||query.includes('-'))&&validModel(query)&&!secretLike(query)&&!all.includes(query)&&(!free||freeRoute(query))
+ const custom=!pinned(p.id)&&(!rows.length||query.includes('/')||query.includes('-'))&&validModel(query)&&!secretLike(query)&&!all.includes(query)&&(!free||freeRoute(query))
  const canList=connected?p.list:publicCatalogs.has(p.id)
  return <>
   <div className="pickHead">
    <button className="scopeBtn" onClick={openList}><Badge p={p}/><b>{p.name}</b><span>Đổi API</span><ChevronRight size={17}/></button>
-   <Filter q={q} update={x=>{setQ(x);setLimit(60)}} placeholder="Tìm hoặc nhập ID mô hình…"/>
+   {!pinned(p.id)&&<Filter q={q} update={x=>{setQ(x);setLimit(60)}} placeholder="Tìm hoặc nhập ID mô hình…"/>}
    {fallback&&<div className="backup">Danh mục lưu ngày 26/12/2026 · {rows.length} kết quả</div>}
    <div className="shortline">
     {p.id==='openrouter'?<button className={'smartFilter '+(free?'on':'')} aria-pressed={free} onClick={()=>setFree(x=>!x)}>{free&&<Check size={14}/>}Chỉ miễn phí</button>:<b>{rows.length} mô hình</b>}
@@ -68,7 +68,7 @@ export function Models({p,model,connected,passed,received,onMore,choose,openKeys
    </button>
   })}
   {rows.length>limit&&<button className="subbtn" onClick={()=>setLimit(n=>n+100)}>Xem thêm · Còn {rows.length-limit}</button>}
-  <p className="fineprint">Danh sách có thể gồm mô hình chưa được cấp quyền. Chọn mô hình không gửi câu hỏi.</p>
+  <p className="fineprint">{pinned(p.id)?'Chỉ gửi tới mô hình đã cấu hình. Khi hết lượt, ứng dụng sẽ báo lỗi.':'Danh sách có thể gồm mô hình chưa được cấp quyền. Chọn mô hình không gửi câu hỏi.'}</p>
   {connected&&<button className="subbtn" onClick={openKeys}><KeyRound size={16}/>Quản lý khóa và thử mô hình</button>}
  </>
 }

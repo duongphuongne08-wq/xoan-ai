@@ -1,5 +1,5 @@
 import {validModel} from './models.mjs'
-import {getProvider,providers,freeChats,pathFor,secretLike,publicCatalogs} from './providers.mjs'
+import {getProvider,providers,pinned,freeChats,pathFor,secretLike,publicCatalogs} from './providers.mjs'
 const enc=new TextEncoder()
 const cookieName=id=>id==='fosta'?'xoan_session':'xoan_key_'+id
 const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}
@@ -10,7 +10,7 @@ function cookie(req,id,value,seconds){
   const tls=new URL(req.url).protocol==='https:' || req.headers.get('x-forwarded-proto')==='https'
   return {'set-cookie':cookieName(id)+'='+value+'; Path=/api; Max-Age='+seconds+'; HttpOnly; SameSite=Strict'+(tls?'; Secure':'')}
 }
-const ttl=12*60*60
+const ttl=30*86400
 async function sessionKey(secret) {
   const raw=await crypto.subtle.digest('SHA-256',enc.encode(secret))
   return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])
@@ -50,7 +50,7 @@ async function unseal(req,id,secret){
     return time>Date.now() && keyOk(key) && validAccount(id,account)?{key,account}:null
   }catch{return ''}
 }
-async function limitedJSON(source,limit) {
+export async function limitedJSON(source,limit) {
   if(Number(source.headers.get('content-length'))>limit)throw Error('size')
   const reader=source.body?.getReader()
   if(!reader)throw Error('empty')
@@ -200,7 +200,8 @@ async function rejectedEffort(response){
     return /\breasoning(?:_effort|\.effort)?\b/i.test(detail)&&/unsupported|not supported|unknown|unrecognized|not allowed|invalid.value|does not support|extra_forbidden/i.test(detail)
   }catch{return false}
 }
-async function chat(req,p,provider,auth,probe,system){
+async function chat(req,p,provider,auth,probe,system,agent){
+  if(pinned(provider.id)&&!provider.models.includes(p.model))return fail('ID mô hình không được phép trên '+provider.name+'.')
   if(freeChats.includes(provider)&&(!provider.models.includes(p.model)||auth))return fail('Chỉ hỗ trợ mô hình miễn phí có trong danh sách.')
   if(!freeChats.includes(provider)&&!auth)return fail('Thiếu kết nối.',401)
   if(req.signal?.aborted)return fail('Yêu cầu đã dừng.',408)
@@ -241,6 +242,9 @@ async function chat(req,p,provider,auth,probe,system){
         if(freeChats.includes(provider))body.max_tokens=probe?256:provider.id==='horde'?512:4096
         if(provider.id==='deepseek'&&p.style==='fast'&&p.model==='deepseek-flash')body.thinking={type:'disabled'}
       }
+    }
+    if(agent&&mode==='chat'&&['kilo','sakarouter','vireonix'].includes(provider.id)){
+      body.max_tokens=agent==='writer'?4096:agent==='checker'?1400:1024
     }
     return requestUpstream(provider,auth,pathFor(mode),ctrl.signal,body)
   }
@@ -299,8 +303,9 @@ export async function handle(req,env){
     if(['session','refresh'].includes(p.action))return json({connected:true,source:'free',models:provider.models})
     if(!['chat','test'].includes(p.action))return fail('Chế độ miễn phí không nhận khóa hoặc thông tin tài khoản.')
     if(p.key!=null||p.account||!provider.models.includes(p.model))return fail('Chỉ dùng mô hình miễn phí có sẵn.')
-    return respond(req,p,provider,null)
+    return respond(req,p,provider,null,env.team)
   }
+  if(pinned(id)&&['chat','test'].includes(p.action)&&!provider.models.includes(p.model))return fail('ID mô hình không được phép trên '+provider.name+'.')
   if(p.action==='discover'){
     if(!publicCatalogs.has(id))return fail('Nhà cung cấp này cần khóa để xem mô hình.')
     const result=await list(provider,null)
@@ -310,6 +315,7 @@ export async function handle(req,env){
   if(p.action==='disconnect')return json({ok:true},200,cookie(req,id,'',0))
   const stored=serverKey(env,id)
   if(p.action==='connect'){
+    if(env.owner&&typeof p.key==='string'&&providers.some(q=>q!==provider&&env[q.id.toUpperCase()+'_API_KEY']===p.key.trim()))return fail('Hãy kiểm tra lại khóa và nhà cung cấp.')
     if(stored)return fail('Nhà cung cấp này đã dùng khóa trên máy chủ.',409)
     if(!secret||secret.length<32)return fail('Máy chủ chưa có cấu hình bảo vệ phiên.',503)
     const key=typeof p.key==='string'?p.key.trim():''
@@ -324,15 +330,23 @@ export async function handle(req,env){
   const auth=stored||personal
   if(!auth)return p.action==='session'?json({connected:false,models:[]}):fail('Hãy kết nối khóa '+provider.name+' trước khi gửi.',401)
   const source=personal?'session':'server'
+  if(pinned(id)&&['session','refresh'].includes(p.action))return json({connected:true,source,models:provider.models})
   if(p.action==='session'&&p.quick===true)return json({connected:true,source,models:[],deferred:true})
   if(p.action==='session'||p.action==='refresh'){
     const result=await list(provider,auth)
     if(result.status===401)return fail(reason(provider,401),401)
     return json({connected:true,models:result.ids,source,listed:!!result.ids.length})
   }
-  return respond(req,p,provider,auth)
+  return respond(req,p,provider,auth,env.team)
 }
-async function respond(req,p,provider,auth){
+async function respond(req,p,provider,auth,team){
+  if(p.action==='chat'&&p.style==='team'){
+    const input=messages(p.messages)
+    if(!input||!validModel(p.model)||secretLike(p.model)||input.some(m=>secretLike(m.content)||(auth&&m.content.includes(auth.key))))return fail('Kiểm tra nội dung và mô hình. Hãy bỏ khóa bí mật trước khi gửi.')
+    if(JSON.stringify(input).length>24000)return fail('Nhóm nhận tối đa 24.000 ký tự. Hãy rút gọn hoặc dùng chế độ Nhanh.',413)
+    const {teamResponse}=await import('./team.mjs')
+    return teamResponse(req,{...p,messages:input},(internal,items,instruction,agent)=>chat(internal,{...p,style:'fast',messages:items},provider,auth,false,instruction,agent),team)
+  }
   if(p.action==='chat'&&p.style==='review'){
     if(!messages(p.messages)||!validModel(p.model))return fail('Kiểm tra mô hình và nội dung.')
     const {review}=await import('./review.mjs')

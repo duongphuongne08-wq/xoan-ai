@@ -8,6 +8,8 @@ export const catalog=[
  ['claude-fable-5-1','Claude Fable 5.1']
 ]
 const names=new Map([...catalog,
+ ['sh/deepseek-v4.1-flash-1214-free','DeepSeek V4.1 Flash'],['deepseek-v4.1-flash-free','DeepSeek V4.1 Flash'],
+ ['z-ai/glm-4.7-flash-free','GLM 4.7 Flash'],
  ['koboldcpp/Qwen4-35B-A3B','Qwen 4 · AI Horde'],
  ['kilo-auto/free','Kilo Free'],['prime-intellect/intellect-4:free','INTELLECT 4'],
  ['openrouter/free','OpenRouter Free'],['gemini-helium','Gemini Helium'],['gemini-4-neon','Gemini 4 Neon'],

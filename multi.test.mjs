@@ -16,8 +16,8 @@ const setup=(provider,key=secret)=>({provider,action:'connect',key,...(provider=
 const cookieOf=r=>r.headers.get('set-cookie')?.split(';')[0]
 const ask=(p,model=getProvider(p).models[0])=>({provider:p,model,action:'chat',style:'fast',messages:[{role:'user',content:'Chào bạn'}]})
 const sse=(...events)=>new Response(events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(''),{headers:{'Content-Type':'text/event-stream'}})
-test('registry: 30 explicit HTTPS destinations with valid models, no URL input',()=>{
- assert.equal(providers.length,30)
+test('registry: 33 explicit HTTPS destinations with valid models, no URL input',()=>{
+ assert.equal(providers.length,33)
  assert.equal(new Set(providers.map(p=>p.id)).size,providers.length)
  for(const p of providers){
   for(const x of [p.base,p.keys,p.docs]){

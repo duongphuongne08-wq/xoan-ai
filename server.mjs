@@ -7,6 +7,8 @@ import {randomBytes} from 'node:crypto'
 import {ownerConfig,ownerRoute,isOwner} from './owner.mjs'
 import {scopedEnv} from './server-keys.mjs'
 import {loginRoute} from './openrouter-login.mjs'
+import {cache,teamMemory} from './memory.mjs'
+import {jobs} from './jobs.mjs'
 import {handle} from './fosta.mjs'
 
 const root=fileURLToPath(new URL('./dist/',import.meta.url))
@@ -19,11 +21,16 @@ const secret=process.env.XOAN_SESSION_SECRET||randomBytes(32).toString('hex')
 const guest=scopedEnv(process.env,secret,false,!!config)
 const privateEnv=scopedEnv(process.env,secret,true,!!config)
 if(secret.length<32)throw Error('XOAN_SESSION_SECRET phải dài ít nhất 32 ký tự.')
+const store=cache(process.env.XOAN_CACHE_URL,secret)
+const team=teamMemory(store)
+const work=jobs(store,team,secret)
 const mime={'.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.html':'text/html; charset=utf-8','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'}
 const queue=new Map()
 setInterval(()=>{const now=Date.now();for(const [addr,s] of queue)if(s.until<now)queue.delete(addr)},60_000).unref()
-function overLimit(socket){
-  const k=socket.remoteAddress||'local', now=Date.now()
+function overLimit(req){
+  const via=req.headers['x-forwarded-for']?.split(',').at(-1)?.trim()
+  const k=(process.env.RENDER&&via)||req.socket.remoteAddress||'local', now=Date.now()
+  if(!queue.has(k)&&queue.size>=20000)return true
   let s=queue.get(k)
   if(!s||s.until<=now)s={until:now+60_000,count:0}
   queue.set(k,s)
@@ -39,9 +46,9 @@ const server=http.createServer(async(req,res)=>{
     const tls=req.headers['x-forwarded-proto']==='https'||!!req.socket.encrypted
     if(path.startsWith('/openrouter/'))return await loginRoute(req,res,tls,secret)
     if(path.startsWith('/owner/'))return ownerRoute(req,res,config,tls)
-    if(path==='/api/xoan'){
+    if(path==='/api/xoan'||path==='/api/work'){
       if(req.method!=='POST')return error(405,'Chỉ chấp nhận POST.')
-      if(overLimit(req.socket))return error(429,'Hãy chờ một phút rồi thử lại.')
+      if(overLimit(req))return error(429,'Hãy chờ một phút rồi thử lại.')
       if(!local&&!tls)return error(403,'Máy chủ công khai cần HTTPS.')
       const origin=req.headers.origin
       if(origin&&origin!==(tls?'https':'http')+'://'+req.headers.host)return error(403,'Nguồn yêu cầu không hợp lệ.')
@@ -54,7 +61,7 @@ const server=http.createServer(async(req,res)=>{
       const headers=new Headers()
       for(const k of ['cookie','content-type','content-length','x-xoan-client','sec-fetch-site','accept'])if(req.headers[k])headers.set(k,req.headers[k])
       const request=new Request((tls?'https':'http')+'://localhost/api/xoan',{method:'POST',headers,body:Readable.toWeb(req),duplex:'half',signal:controller.signal})
-      const result=await handle(request,env)
+      const result=path==='/api/work'?await work.request(request,env):await handle(request,{...env,team})
       if(res.destroyed){await result.body?.cancel();return}
       res.writeHead(result.status,Object.fromEntries(result.headers.entries()))
       if(result.headers.get('content-type')?.startsWith('text/event-stream')){

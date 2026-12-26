@@ -34,7 +34,7 @@ export function ownerRoute(req,res,config,secure){
     return end(204,'',{'set-cookie':[cookie(ownerName,'',0),cookie(stateName,'',0)]})
   if(req.method!=='GET')return end(405,'Phương thức không hợp lệ.')
   if(url.pathname==='/owner/start'){
-    if(isOwner(req,config))return redirect('/')
+    if(isOwner(req,config))return redirect('/?connected=owner')
     const nonce=randomBytes(32).toString('hex')
     const target=new URL(config.endpoint)
     target.searchParams.set('challenge',challenge(nonce))
@@ -46,7 +46,7 @@ export function ownerRoute(req,res,config,secure){
     if(!isHex(state)||!/^\d{10}$/.test(t)||age< -15||age>120||!matches(sig,mac(config.bridge,'xoan-render-v1|'+challenge(state)+'|'+t)))
       return end(403,'Phiên xác nhận không hợp lệ hoặc đã hết hạn. Vui lòng mở lại https://xoan-ai.onrender.com/owner/start trong cùng trình duyệt.')
     const exp=String(now()+month)
-    return redirect('/',[cookie(stateName,'',0),cookie(ownerName,exp+'.'+mac(config.session,'xoan-owner-v1|'+exp),month)])
+    return redirect('/?connected=owner',[cookie(stateName,'',0),cookie(ownerName,exp+'.'+mac(config.session,'xoan-owner-v1|'+exp),month)])
   }
   return end(404,'Không tìm thấy.')
 }
